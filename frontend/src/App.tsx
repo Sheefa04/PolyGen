@@ -1134,7 +1134,7 @@ if (selectedMesh) {
       'cylinder', 'pipe', 'tube', 'belan', 'बेलन',
       'cone', 'funnel', 'shanku', 'शंकु',
       'torus', 'ring', 'donut', 'chhalla', 'छल्ला',
-      'cube', 'box', 'cuboid', 'block', 'ghan', 'dabba', 'डिब्बा', 'डब्बा', 'घन',
+      'cube', 'box', 'cuboid', 'block', 'ghan', 'dabba', 'डिब्बा', 'डब्बा', 'घन', 'घनाकार',
     ]);
 
     const containsDimensionWord = promptHasAny(

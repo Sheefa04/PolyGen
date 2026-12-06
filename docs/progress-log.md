@@ -1,4 +1,4 @@
-﻿# PolyGen Daily Progress Log
+# PolyGen Daily Progress Log
 
 ## 11 November 2026
 
@@ -428,3 +428,41 @@ All the above features were tested successfully.
 - Explore actual AI Text-to-3D and Image-to-3D integration.
 
 **Status:** Deterministic multilingual phrase matching implemented and backend-tested successfully.
+
+---
+
+## 6 December 2026 — Code Review, Bug Fixes, Three.js Cleanup & Mid-Review Preparation
+
+*Verified against Git commit history (`fad1e00` -> `8d234d5`).*
+
+### Verified Completed Work (10 November – 6 December 2026)
+- **Backend & Dependencies (`8d234d5`)**:
+  - Converted `backend/requirements.txt` from UTF-16 to UTF-8 and added missing `cryptography==50.0.2` and `python-jose[cryptography]==3.5.0`.
+  - Synced multilingual colour aliases across backend and frontend (`फिरोजी` / `फिरोज़ी`, `bhoora` / `bhura` / `bhoori` / `bhuri`, `asmani-neela`).
+  - Removed overlapping Hindi/Hinglish dimension aliases (`chhota` / `chhoti` / `छोटा` from `short` height; `patla` / `patli` / `पतला` / `पतली` from `narrow` width) in both `backend/main.py` and `frontend/src/App.tsx`.
+- **Frontend & Three.js Improvements (`8d234d5`)**:
+  - Added `promptHasAnyText()` and `COLOR_MODIFIER_RULES` in `frontend/src/App.tsx` supporting all 15 colours across English, Hindi, and Hinglish modifier-only prompts, prioritizing multi-word colours (`sky blue`, `light green`) before `blue` and `green`.
+  - Guarded `containsModifyAction` so multi-object prompts and creation phrases (`make it a`, `turn into`) route properly to `/api/prompt`.
+  - Removed `currentMesh.rotation.set(0, 0, 0)` on modifier-only updates so user drag rotation is preserved when changing colours or dimensions.
+  - Resolved all 3 `oxlint` warnings (`0 errors, 0 warnings`) by replacing effect-driven `sceneObjects` syncing with `updateSelectedSceneObject()` and capturing `sceneMeshes` cleanly inside the scene effect.
+  - Added `disposeMeshResources()` and async `targetObjectId` texture-race guards for proper Three.js geometry, material, grid, and texture-map disposal.
+- **Verification Results (6 December 2026)**:
+  - `py_compile`, `pip check`, `pip install --dry-run -r backend/requirements.txt`: Passed.
+  - Backend functional check (isolated temporary SQLite DB): Passed for `/`, `/health`, English/Hindi/Hinglish/multi-object `/api/prompt`, JWT auth, creation CRUD, and `/api/image/validate`.
+  - Frontend `oxlint`: 0 errors, 0 warnings.
+  - Frontend `tsc -b && vite build`: Passed (2,086 modules transformed; non-blocking >500 kB chunk-size warning remains).
+- **Mid-Review Deliverables Prepared (`docs/mid-review/`)**:
+  - Created System Architecture Diagram, Project Workflow Diagram, and Data Flow Diagram (PNG + editable Mermaid sources).
+  - Documented all 12 core modules, team work distribution (with confirmation placeholders), 5–7 minute demo script, 45 viva Q&A, review video recording plan, editable Word report (`.docx`), editable PowerPoint deck (`.pptx`), screenshot evidence, and final submission checklist.
+
+### Work in Progress
+- Final team confirmation of member names, college/certificate placeholders, and manual Mid-Review screen recording video.
+- Interactive manual browser walkthrough of all studio flows prior to Mid-Review presentation.
+
+### Planned Future Work (By 10 December 2026 & Beyond)
+- Add delete confirmation modal in *My Creations*, Studio per-object delete / New Scene reset, and persistent per-object rotation saving in `creation_data`.
+- Replace hardcoded localhost URLs with configurable environment-based `API_BASE_URL` and improve 401 token-expiry handling.
+- Create a formal `pytest` automated test file and update `README.md` and `frontend/index.html` title.
+- Evaluate and integrate real AI Text-to-3D and Image-to-3D providers with asynchronous job handling and `GLTFLoader` (pending cost and provider approval).
+
+**Status:** Core multilingual Text-to-3D studio (`8d234d5`) verified and pushed to `origin/main`; Mid-Review documentation package prepared in `docs/mid-review/` pending user review and approval.
