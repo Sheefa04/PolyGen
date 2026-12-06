@@ -779,54 +779,39 @@ def contains(normalized: str, aliases: tuple[str, ...]):
         for alias in aliases
     )
 
-
 SHAPE_ALIASES = {
-
     "sphere": (
-        "sphere", "spherical", "ball", "orb",
-        "football", "basketball", "globe",
-        "gola", "gend", "golaakar",
+        "sphere", "spherical", "ball", "orb", "football", "basketball",
+        "globe", "gola", "gend", "golaakar",
         "गोला", "गोल", "गेंद", "गोलाकार"
     ),
-
     "cylinder": (
         "cylinder", "cylindrical", "pipe", "tube", "roll",
         "belan", "nal", "बेलन", "नली", "पाइप"
     ),
-
     "cone": (
-        "cone", "conical", "funnel", "icecream",
-        "waffle", "shanku", "शंकु"
+        "cone", "conical", "funnel", "icecream", "waffle",
+        "shanku", "शंकु"
     ),
-
     "torus": (
-        "torus", "ring", "donut", "doughnut",
-        "ring-shaped", "chhalla", "छल्ला"
+        "torus", "ring", "donut", "doughnut", "ring-shaped",
+        "chhalla", "छल्ला"
     ),
-
     "cube": (
-        "cube", "cubic", "box", "cuboid", "block",
-        "box-shaped", "ghan", "dabba",
-        "डिब्बा", "डब्बा", "घन", "घनाकार"
+        "cube", "cubic", "box", "cuboid", "block", "box-shaped",
+        "ghan", "dabba", "डिब्बा", "डब्बा", "घन", "घनाकार"
     ),
-
 }
 
-
 BASE_DIMENSIONS = {
-
     "cube": (1.50, 1.50, 1.50),
     "sphere": (1.80, 1.80, 1.80),
     "cylinder": (1.50, 1.50, 1.50),
     "cone": (1.70, 1.70, 1.70),
     "torus": (2.16, 2.16, 0.56),
-
 }
 
-
-
 COLOR_ALIASES = {
-
     "#FF0000": ("red", "laal", "लाल"),
     "#0000FF": ("blue", "neela", "nila", "नीला", "नीली"),
     "#008000": ("green", "hara", "हरा", "हरी"),
@@ -835,17 +820,15 @@ COLOR_ALIASES = {
     "#800080": ("purple", "baingani", "jamuni", "बैंगनी", "जामुनी"),
     "#000000": ("black", "kala", "काला", "काली"),
     "#FFFFFF": ("white", "safed", "सफेद"),
-
-    # Additional colours
     "#FFC0CB": ("pink", "gulabi", "गुलाबी"),
-    "#A52A2A": ("brown", "bhura", "भूरा", "भूरी"),
+    "#A52A2A": ("brown", "bhoora", "bhura", "bhoori", "bhuri", "भूरा", "भूरी"),
     "#808080": ("grey", "gray", "slaty", "ग्रे"),
-    "#00FFFF": ("cyan", "aqua", "turquoise", "फिरोजी"),
-    "#87CEEB": ("skyblue", "sky-blue", "aasmani-neela", "आसमानी नीला"),
+    "#00FFFF": ("cyan", "aqua", "turquoise", "फिरोजी", "फिरोज़ी"),
+    "#87CEEB": ("skyblue", "sky-blue", "aasmani-neela", "asmani-neela", "आसमानी नीला"),
     "#FF00FF": ("magenta", "fuchsia", "मैजेंटा"),
     "#90EE90": ("lightgreen", "light-green", "halka-hara", "हल्का हरा"),
-
 }
+
 def analyse_prompt(prompt: str):
 
     normalized = normalize_prompt(prompt)
@@ -883,14 +866,14 @@ def analyse_prompt(prompt: str):
         depth *= 1.5
 
     if contains(normalized, (
-        "tall", "long", "lamba", "lambi",
+        "tall", "taller", "long", "longer", "lamba", "lambi",
         "ऊँचा", "ऊंचा", "लंबा", "लम्बा", "लंबी", "लम्बी"
     )):
 
         height *= 1.4
 
     elif contains(normalized, (
-        "short", "chhota", "chhoti", "नाटा", "छोटा"
+        "short", "shorter", "नाटा"
     )):
 
         height *= 0.75
@@ -903,13 +886,13 @@ def analyse_prompt(prompt: str):
         width *= 1.35
 
     elif contains(normalized, (
-        "narrow", "patla", "patli", "पतला", "पतली"
+        "narrow", "narrower"
     )):
 
         width *= 0.75
 
     if contains(normalized, (
-        "thick", "thicker", "mota", "moti", "मोटा", "मोटी"
+        "thick", "thicker", "thicken", "mota", "moti", "मोटा", "मोटी"
     )):
 
         depth *= 1.4

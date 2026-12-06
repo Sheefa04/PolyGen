@@ -103,6 +103,89 @@ function promptHasAny(words: Set<string>, terms: string[]): boolean {
   return terms.some((term) => words.has(term));
 }
 
+// Match both single words and multi-word phrases using whole-word boundaries.
+function promptHasAnyText(normalizedText: string, terms: string[]): boolean {
+  const paddedText = ` ${normalizedText} `;
+  return terms.some((term) => {
+    const normalizedTerm = normalizePrompt(term);
+    return normalizedTerm.length > 0 && paddedText.includes(` ${normalizedTerm} `);
+  });
+}
+
+// Multi-word colours are listed before single-word blue/green so phrases like
+// "sky blue" and "light green" match before "blue" and "green".
+const COLOR_MODIFIER_RULES: ReadonlyArray<readonly [string, string[]]> = [
+  ['#87CEEB', ['sky blue', 'skyblue', 'aasmani neela', 'asmani neela', 'आसमानी नीला']],
+  ['#90EE90', ['light green', 'lightgreen', 'halka hara', 'हल्का हरा']],
+  ['#FF0000', ['red', 'laal', 'लाल']],
+  ['#0000FF', ['blue', 'neela', 'nila', 'नीला', 'नीली']],
+  ['#008000', ['green', 'hara', 'हरा', 'हरी']],
+  ['#FFFF00', ['yellow', 'peela', 'पीला', 'पीली']],
+  ['#FFA500', ['orange', 'narangi', 'नारंगी']],
+  ['#800080', ['purple', 'baingani', 'jamuni', 'बैंगनी', 'जामुनी']],
+  ['#000000', ['black', 'kala', 'काला', 'काली']],
+  ['#FFFFFF', ['white', 'safed', 'सफेद']],
+  ['#FFC0CB', ['pink', 'gulabi', 'गुलाबी']],
+  ['#A52A2A', ['brown', 'bhoora', 'bhura', 'bhoori', 'bhuri', 'भूरा', 'भूरी']],
+  ['#808080', ['grey', 'gray', 'slaty', 'ग्रे']],
+  ['#00FFFF', ['cyan', 'aqua', 'turquoise', 'फिरोजी', 'फिरोज़ी']],
+  ['#FF00FF', ['magenta', 'fuchsia', 'मैजेंटा']],
+];
+
+const DIMENSION_SHRINK_TERMS = [
+  'small', 'smaller', 'tiny', 'little', 'shrink',
+  'chhota', 'chhoti', 'chhote',
+  'छोटा', 'छोटी', 'छोटे', 'नन्हा', 'नन्ही',
+];
+
+const DIMENSION_ENLARGE_TERMS = [
+  'large', 'larger', 'big', 'bigger', 'huge', 'increase',
+  'bada', 'badi', 'bade',
+  'बड़ा', 'बड़ी', 'बड़े', 'विशाल',
+];
+
+const DIMENSION_TALL_TERMS = [
+  'tall', 'taller', 'long', 'longer',
+  'lamba', 'lambi', 'ऊँचा', 'ऊंचा',
+  'लंबा', 'लम्बा', 'लंबी', 'लम्बी',
+];
+
+const DIMENSION_SHORT_TERMS = [
+  'short', 'shorter', 'नाटा',
+];
+
+const DIMENSION_WIDE_TERMS = [
+  'wide', 'wider', 'widen',
+  'broad', 'broader',
+  'chauda', 'chaudi',
+  'चौड़ा', 'चौड़ी', 'चौड़ी',
+];
+
+const DIMENSION_NARROW_TERMS = [
+  'narrow', 'narrower',
+];
+
+const DIMENSION_THICK_TERMS = [
+  'thick', 'thicker', 'thicken',
+  'mota', 'moti', 'मोटा', 'मोटी',
+];
+
+const DIMENSION_THIN_TERMS = [
+  'thin', 'thinner',
+  'patla', 'patli', 'पतला', 'पतली',
+];
+
+const ALL_DIMENSION_MODIFIER_TERMS = [
+  ...DIMENSION_SHRINK_TERMS,
+  ...DIMENSION_ENLARGE_TERMS,
+  ...DIMENSION_TALL_TERMS,
+  ...DIMENSION_SHORT_TERMS,
+  ...DIMENSION_WIDE_TERMS,
+  ...DIMENSION_NARROW_TERMS,
+  ...DIMENSION_THICK_TERMS,
+  ...DIMENSION_THIN_TERMS,
+];
+
 // Read size and proportion words from English, Hindi and Hinglish prompts.
 function getPromptDimensions(
   shape: ShapeType,
@@ -115,78 +198,34 @@ function getPromptDimensions(
   let depth = Number(base.depth);
 
   // Overall object size.
-
-  // Overall object size.
-  if (
-    promptHasAny(words, [
-      'small', 'smaller', 'tiny', 'little', 'shrink',
-      'chhota', 'chhoti', 'chhote',
-      'छोटा', 'छोटी', 'छोटे', 'नन्हा', 'नन्ही',
-    ])
-  ) {
+  if (promptHasAny(words, DIMENSION_SHRINK_TERMS)) {
     width *= 0.65;
     height *= 0.65;
     depth *= 0.65;
-  } else if (
-    promptHasAny(words, [
-      'large', 'larger', 'big', 'bigger', 'huge', 'increase',
-      'bada', 'badi', 'bade',
-      'बड़ा', 'बड़ी', 'बड़े', 'विशाल',
-    ])
-  ) {
+  } else if (promptHasAny(words, DIMENSION_ENLARGE_TERMS)) {
     width *= 1.5;
     height *= 1.5;
     depth *= 1.5;
   }
 
   // Height / length.
-  if (
-    promptHasAny(words, [
-      'tall', 'long', 'lamba', 'lambi', 'ऊँचा', 'ऊंचा',
-      'लंबा', 'लम्बा', 'लंबी', 'लम्बी',
-    ])
-  ) {
+  if (promptHasAny(words, DIMENSION_TALL_TERMS)) {
     height *= 1.4;
-  } else if (
-    promptHasAny(words, [
-      'short', 'chhota', 'chhoti', 'नाटा', 'छोटा',
-    ])
-  ) {
+  } else if (promptHasAny(words, DIMENSION_SHORT_TERMS)) {
     height *= 0.75;
   }
 
-
   // Width.
-  if (
-    promptHasAny(words, [
-      'wide', 'wider', 'widen',
-      'broad', 'broader',
-      'chauda', 'chaudi',
-      'चौड़ा', 'चौड़ी', 'चौड़ी',
-    ])
-  ) {
+  if (promptHasAny(words, DIMENSION_WIDE_TERMS)) {
     width *= 1.35;
-  } else if (
-    promptHasAny(words, [
-      'narrow', 'narrower',
-      'patla', 'patli', 'पतला', 'पतली',
-    ])
-  ) {
+  } else if (promptHasAny(words, DIMENSION_NARROW_TERMS)) {
     width *= 0.75;
   }
 
   // Depth / thickness.
-  if (
-    promptHasAny(words, [
-      'thick', 'thicker', 'mota', 'moti', 'मोटा', 'मोटी',
-    ])
-  ) {
+  if (promptHasAny(words, DIMENSION_THICK_TERMS)) {
     depth *= 1.4;
-  } else if (
-    promptHasAny(words, [
-      'thin', 'thinner', 'patla', 'patli', 'पतला', 'पतली',
-    ])
-  ) {
+  } else if (promptHasAny(words, DIMENSION_THIN_TERMS)) {
     depth *= 0.6;
   }
 
@@ -196,6 +235,21 @@ function getPromptDimensions(
     height: limit(height).toFixed(2),
     depth: limit(depth).toFixed(2),
   };
+}
+
+// Dispose geometry, materials, and texture maps owned by a mesh.
+function disposeMeshResources(mesh: THREE.Mesh) {
+  mesh.geometry.dispose();
+  const materials = Array.isArray(mesh.material)
+    ? mesh.material
+    : [mesh.material];
+  materials.forEach((material) => {
+    if (material instanceof THREE.MeshStandardMaterial && material.map) {
+      material.map.dispose();
+      material.map = null;
+    }
+    material.dispose();
+  });
 }
 
 function CreationThumbnail({ creation }: { creation: SavedCreation }) {
@@ -647,6 +701,7 @@ function App() {
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
+    const sceneMeshes = sceneMeshesRef.current;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#F7F7F3');
@@ -694,8 +749,8 @@ function App() {
     meshRef.current = object;
     // Register the initial cube as the first scene object.
     const initialObjectId = 'initial-cube';
-    sceneMeshesRef.current.clear();
-    sceneMeshesRef.current.set(initialObjectId, object);
+    sceneMeshes.clear();
+    sceneMeshes.set(initialObjectId, object);
     selectedObjectIdRef.current = initialObjectId;
 
     setSceneObjects([
@@ -827,8 +882,12 @@ if (selectedMesh) {
       canvas.removeEventListener('pointerup', handlePointerUp);
       canvas.removeEventListener('pointercancel', handlePointerUp);
       canvas.removeEventListener('wheel', handleWheel);
-      object.geometry.dispose();
-      material.dispose();
+      sceneMeshes.forEach((mesh) => {
+        scene.remove(mesh);
+        disposeMeshResources(mesh);
+      });
+      sceneMeshes.clear();
+      grid.geometry.dispose();
       gridMaterials.forEach((item) => item.dispose());
       renderer.dispose();
       if (container.contains(renderer.domElement)) {
@@ -837,26 +896,30 @@ if (selectedMesh) {
       meshRef.current = null;
       cameraRef.current = null;
       sceneRef.current = null;
-      sceneMeshesRef.current.clear();
       selectedObjectIdRef.current = null;
     };
   }, []);
 
-  // Keep the selected mesh and Inspector values synchronized.
-  useEffect(() => {
-    const selected = sceneObjects.find((item) => item.id === selectedObjectId);
-    const mesh = selectedObjectId
-      ? sceneMeshesRef.current.get(selectedObjectId)
-      : null;
-
-    if (!selected || !mesh) return;
-
-    meshRef.current = mesh;
-    setObjectName(selected.name);
-    setCurrentShape(selected.shape);
-    setColor(selected.color);
-    setDimensions({ ...selected.dimensions });
-  }, [selectedObjectId]); // Selection changes only; edits are handled below.
+  // Update the selected entry in sceneObjects directly from event handlers.
+  const updateSelectedSceneObject = (
+    patch: Partial<Pick<SceneObject, 'name' | 'shape' | 'color' | 'dimensions'>>,
+    targetId: string | null = selectedObjectIdRef.current
+  ) => {
+    if (!targetId) return;
+    setSceneObjects((previous) =>
+      previous.map((item) =>
+        item.id === targetId
+          ? {
+              ...item,
+              ...patch,
+              dimensions: patch.dimensions
+                ? { ...patch.dimensions }
+                : item.dimensions,
+            }
+          : item
+      )
+    );
+  };
 
   // Apply Inspector colour and dimensions to the selected mesh.
   useEffect(() => {
@@ -876,51 +939,21 @@ if (selectedMesh) {
     );
   }, [color, dimensions, currentShape, selectedObjectId]);
 
-  // Persist Inspector edits in the in-memory scene-object list.
-  useEffect(() => {
-    if (!selectedObjectId) return;
-
-    setSceneObjects((previous) => {
-      const index = previous.findIndex((item) => item.id === selectedObjectId);
-      if (index === -1) return previous;
-
-      const current = previous[index];
-      if (
-        current.name === objectName &&
-        current.shape === currentShape &&
-        current.color === color &&
-        current.dimensions.width === dimensions.width &&
-        current.dimensions.height === dimensions.height &&
-        current.dimensions.depth === dimensions.depth
-      ) {
-        return previous;
-      }
-
-      return previous.map((item) =>
-        item.id === selectedObjectId
-          ? {
-              ...item,
-              name: objectName,
-              shape: currentShape,
-              color,
-              dimensions: { ...dimensions },
-            }
-          : item
-      );
-    });
-  }, [objectName, currentShape, color, dimensions, selectedObjectId]);
-
   const updateDimension = (key: keyof Dimensions, value: string) => {
     if (value === '') {
-      setDimensions((previous) => ({ ...previous, [key]: value }));
+      const nextDimensions = { ...dimensions, [key]: value };
+      setDimensions(nextDimensions);
+      updateSelectedSceneObject({ dimensions: nextDimensions });
       return;
     }
     const numericValue = Number(value);
     if (!Number.isFinite(numericValue)) return;
-    setDimensions((previous) => ({
-      ...previous,
+    const nextDimensions = {
+      ...dimensions,
       [key]: String(Math.min(10, Math.max(0.1, numericValue))),
-    }));
+    };
+    setDimensions(nextDimensions);
+    updateSelectedSceneObject({ dimensions: nextDimensions });
   };
 
   // Validate an uploaded image with the FastAPI backend and show its preview.
@@ -986,7 +1019,10 @@ if (selectedMesh) {
       return;
     }
 
-    const currentMesh = meshRef.current;
+    const targetObjectId = selectedObjectIdRef.current;
+    const currentMesh = targetObjectId
+      ? sceneMeshesRef.current.get(targetObjectId)
+      : meshRef.current;
 
     if (!currentMesh) {
       setImageStatus('3D viewer is not ready.');
@@ -998,6 +1034,14 @@ if (selectedMesh) {
     loader.load(
       imagePreview,
       (texture) => {
+        if (
+          !targetObjectId ||
+          sceneMeshesRef.current.get(targetObjectId) !== currentMesh
+        ) {
+          texture.dispose();
+          return;
+        }
+
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = 8;
 
@@ -1033,11 +1077,21 @@ if (selectedMesh) {
           depth: '1.80'
         };
 
-        setCurrentShape('sphere');
-        setDimensions(newDimensions);
-        setColor('#FFFFFF');
-
-        setObjectName('Image-based 3D prototype');
+        if (selectedObjectIdRef.current === targetObjectId) {
+          setCurrentShape('sphere');
+          setDimensions(newDimensions);
+          setColor('#FFFFFF');
+          setObjectName('Image-based 3D prototype');
+        }
+        updateSelectedSceneObject(
+          {
+            name: 'Image-based 3D prototype',
+            shape: 'sphere',
+            color: '#FFFFFF',
+            dimensions: newDimensions,
+          },
+          targetObjectId
+        );
         setSelectedCreationId(null);
         setPrompt(`Image prototype: ${imageName}`);
 
@@ -1083,42 +1137,41 @@ if (selectedMesh) {
       'cube', 'box', 'cuboid', 'block', 'ghan', 'dabba', 'डिब्बा', 'डब्बा', 'घन',
     ]);
 
-const containsDimensionWord = promptHasAny(promptWords, [
-  'small', 'tiny', 'little', 'smaller', 'shrink',
-  'chhota', 'chhoti', 'chhote', 'छोटा', 'छोटी', 'छोटे', 'नन्हा', 'नन्ही',
+    const containsDimensionWord = promptHasAny(
+      promptWords,
+      ALL_DIMENSION_MODIFIER_TERMS
+    );
 
-  'large', 'big', 'huge', 'larger', 'bigger', 'increase',
-  'bada', 'badi', 'bade', 'बड़ा', 'बड़ी', 'बड़े', 'विशाल',
+    const containsColorWord = COLOR_MODIFIER_RULES.some(([, aliases]) =>
+      promptHasAnyText(normalizedText, aliases)
+    );
 
-  'tall', 'taller', 'long', 'longer',
-  'lamba', 'lambi', 'ऊँचा', 'ऊंचा', 'लंबा', 'लम्बा', 'लंबी', 'लम्बी',
-
-  'short', 'shorter', 'नाटा',
-
-  'wide', 'wider', 'widen', 'broad', 'broader',
-  'chauda', 'chaudi', 'चौड़ा', 'चौड़ी', 'चौड़ी',
-
-  'narrow', 'narrower', 'patla', 'patli', 'पतला', 'पतली',
-
-  'thick', 'thicker', 'thicken', 'mota', 'moti', 'मोटा', 'मोटी',
-
-  'thin', 'thinner', 'पतला', 'पतली',
-]);
-
-    const containsColorWord = promptHasAny(promptWords, [
-      'red', 'laal', 'लाल',
-      'blue', 'neela', 'nila', 'नीला', 'नीली',
-      'green', 'hara', 'हरा', 'हरी',
-      'yellow', 'peela', 'पीला', 'पीली',
-      'orange', 'narangi', 'नारंगी',
-      'purple', 'baingani', 'jamuni', 'बैंगनी', 'जामुनी',
-      'black', 'kala', 'काला', 'काली',
-      'white', 'safed', 'सफेद',
+    const hasMultiObjectSeparator = /(?:^|\s)(?:and|aur)(?:\s|$)|और|,|;|&/i.test(prompt);
+    const hasNewShapePhrase = promptHasAnyText(normalizedText, [
+      'make it a',
+      'make it an',
+      'turn it into',
+      'turn into',
+    ]);
+    const containsModifyAction = promptHasAnyText(normalizedText, [
+      'karo',
+      'kar do',
+      'modify',
+      'update',
+      'change',
+      'change to',
+      'turn',
+      'paint',
+      'isko',
+      'is ko',
+      'make it',
+      'set',
     ]);
 
     const isModifierOnlyPrompt =
-      !containsShapeWord && (containsDimensionWord || containsColorWord);
-
+      (containsDimensionWord || containsColorWord) &&
+      (!containsShapeWord ||
+        (containsModifyAction && !hasMultiObjectSeparator && !hasNewShapePhrase));
     // Full prompts are analysed by FastAPI. Modifier-only prompts stay local
     // because they modify the object that is already visible in the viewer.
       let backendAnalysis: {
@@ -1200,24 +1253,10 @@ const containsDimensionWord = promptHasAny(promptWords, [
         return;
       }
 
-      let detectedColor = color;
-      if (promptHasAny(promptWords, ['red', 'laal', 'लाल'])) {
-        detectedColor = '#FF0000';
-      } else if (promptHasAny(promptWords, ['blue', 'neela', 'nila', 'नीला', 'नीली'])) {
-        detectedColor = '#0000FF';
-      } else if (promptHasAny(promptWords, ['green', 'hara', 'हरा', 'हरी'])) {
-        detectedColor = '#008000';
-      } else if (promptHasAny(promptWords, ['yellow', 'peela', 'पीला', 'पीली'])) {
-        detectedColor = '#FFFF00';
-      } else if (promptHasAny(promptWords, ['orange', 'narangi', 'नारंगी'])) {
-        detectedColor = '#FFA500';
-      } else if (promptHasAny(promptWords, ['purple', 'baingani', 'jamuni', 'बैंगनी', 'जामुनी'])) {
-        detectedColor = '#800080';
-      } else if (promptHasAny(promptWords, ['black', 'kala', 'काला', 'काली'])) {
-        detectedColor = '#000000';
-      } else if (promptHasAny(promptWords, ['white', 'safed', 'सफेद'])) {
-        detectedColor = '#FFFFFF';
-      }
+      const matchedColor = COLOR_MODIFIER_RULES.find(([, aliases]) =>
+        promptHasAnyText(normalizedText, aliases)
+      );
+      const detectedColor = matchedColor ? matchedColor[0] : color;
 
       const newShapeDimensions = getPromptDimensions(
         shape,
@@ -1227,16 +1266,25 @@ const containsDimensionWord = promptHasAny(promptWords, [
 
       currentMesh.geometry.dispose();
       currentMesh.geometry = createGeometry(shape);
-      currentMesh.rotation.set(0, 0, 0);
       if (currentMesh.material instanceof THREE.MeshStandardMaterial) {
         currentMesh.material.color.set(detectedColor);
       }
 
+      const updatedName = `Procedural ${shape}`;
       setSelectedCreationId(null);
       setCurrentShape(shape);
-      setObjectName(`Procedural ${shape}`);
+      setObjectName(updatedName);
       setDimensions(newShapeDimensions);
       setColor(detectedColor);
+      updateSelectedSceneObject(
+        {
+          name: updatedName,
+          shape,
+          color: detectedColor,
+          dimensions: newShapeDimensions,
+        },
+        selectedObjectId
+      );
       setMessage(`Updated the selected ${shape}!`);
       return;
     }
@@ -1640,13 +1688,7 @@ const openCreation = (creation: SavedCreation) => {
   // Remove old meshes from the Three.js scene.
   sceneMeshesRef.current.forEach((mesh) => {
     scene.remove(mesh);
-    mesh.geometry.dispose();
-
-    if (Array.isArray(mesh.material)) {
-      mesh.material.forEach((material) => material.dispose());
-    } else {
-      mesh.material.dispose();
-    }
+    disposeMeshResources(mesh);
   });
 
   sceneMeshesRef.current.clear();
@@ -2164,7 +2206,11 @@ const openCreation = (creation: SavedCreation) => {
                   <input
                     type="text"
                     value={objectName}
-                    onChange={(event) => setObjectName(event.target.value)}
+                    onChange={(event) => {
+                      const nextName = event.target.value;
+                      setObjectName(nextName);
+                      updateSelectedSceneObject({ name: nextName });
+                    }}
                     placeholder="Creation name"
                     aria-label="Creation name"
                     style={{
@@ -2198,7 +2244,11 @@ const openCreation = (creation: SavedCreation) => {
                 <input
                   type="color"
                   value={color}
-                  onChange={(event) => setColor(event.target.value)}
+                  onChange={(event) => {
+                    const nextColor = event.target.value;
+                    setColor(nextColor);
+                    updateSelectedSceneObject({ color: nextColor });
+                  }}
                 />
               </label>
 
@@ -2230,7 +2280,9 @@ const openCreation = (creation: SavedCreation) => {
                     onChange={(event) => updateDimension(key, event.target.value)}
                     onBlur={() => {
                       if (!dimensions[key] || Number(dimensions[key]) < 0.1) {
-                        setDimensions((previous) => ({ ...previous, [key]: '0.1' }));
+                        const nextDimensions = { ...dimensions, [key]: '0.1' };
+                        setDimensions(nextDimensions);
+                        updateSelectedSceneObject({ dimensions: nextDimensions });
                       }
                     }}
                     aria-label={`${key} dimension`}
