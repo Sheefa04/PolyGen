@@ -1,35 +1,46 @@
-# PolyGen – Final Mid-Review Submission Checklist
+# PolyGen ? Final Mid-Review Submission Checklist
 
-**Project:** PolyGen – Multilingual GenAI-based Text-to-3D and Image-to-3D Studio  
-**Review Date:** `[INSERT MID-REVIEW DATE]`  
+**Project:** PolyGen - Multilingual GenAI-based Text-to-3D and Image-to-3D Studio
+**Developer:** Sheefa Jahangir Pathan
+**Project Type:** Individual Project
+**College:** Dr D Y Patil Technical Campus
+**Department:** Artificial Intelligence and Data Science
+**Review Status Date:** 6 December 2026
 **Repository:** https://github.com/Sheefa04/PolyGen.git
-
----
 
 ## Deliverable Readiness Status
 
-| # | Deliverable | File / Location | Status | Action Needed From You |
+| # | Deliverable | File / Location | Status | Remaining Action |
 | :-: | :--- | :--- | :---: | :--- |
-| 1 | **Mid-Review Project Report (.docx)** | [PolyGen-Mid-Review-Report.docx](file:///C:/Users/Arbaj%20M%20Jamadar/Desktop/PolyGen/docs/mid-review/report/PolyGen-Mid-Review-Report.docx) | `[READY - VERIFY PLACEHOLDERS]` | Fill in college name, department, guide name, team names/roll numbers on Cover & Certificate pages |
-| 2 | **Mid-Review Presentation (.pptx)** | [PolyGen-Mid-Review-Presentation.pptx](file:///C:/Users/Arbaj%20M%20Jamadar/Desktop/PolyGen/docs/mid-review/presentation/PolyGen-Mid-Review-Presentation.pptx) | `[READY - VERIFY PLACEHOLDERS]` | Fill in presenter/team/guide names on Slide 1 and review slides in PowerPoint |
-| 3 | **Architecture Diagram** | [architecture-diagram.png](file:///C:/Users/Arbaj%20M%20Jamadar/Desktop/PolyGen/docs/mid-review/diagrams/architecture-diagram.png) | `[COMPLETE]` | Ready |
-| 4 | **Project Workflow Diagram** | [workflow-diagram.png](file:///C:/Users/Arbaj%20M%20Jamadar/Desktop/PolyGen/docs/mid-review/diagrams/workflow-diagram.png) | `[COMPLETE]` | Ready |
-| 5 | **Data Flow Diagram (DFD)** | [data-flow-diagram.png](file:///C:/Users/Arbaj%20M%20Jamadar/Desktop/PolyGen/docs/mid-review/diagrams/data-flow-diagram.png) | `[COMPLETE]` | Ready |
-| 6 | **Module Documentation (12 Modules)** | [module-documentation.md](file:///C:/Users/Arbaj%20M%20Jamadar/Desktop/PolyGen/docs/mid-review/modules/module-documentation.md) | `[COMPLETE]` | Ready |
-| 7 | **Work Distribution Document** | [work-distribution.md](file:///C:/Users/Arbaj%20M%20Jamadar/Desktop/PolyGen/docs/mid-review/work-distribution/work-distribution.md) | `[NEEDS TEAM DETAILS]` | Replace Member 2–4 placeholders & confirm task ownership |
-| 8 | **Application Screenshots (12 PNGs)** | [screenshots/](file:///C:/Users/Arbaj%20M%20Jamadar/Desktop/PolyGen/docs/mid-review/screenshots/screenshot-evidence-checklist.md) | `[VERIFY CAPTURED PNGs]` | Review captured screenshots; optionally add cloud-login screenshot if desired |
-| 9 | **Demo Speaking Script (5–7 min)** | [demo-speaking-script.md](file:///C:/Users/Arbaj%20M%20Jamadar/Desktop/PolyGen/docs/mid-review/demo-script/demo-speaking-script.md) | `[COMPLETE]` | Add speaker names and practice once with live demo |
-| 10 | **Mid-Review Viva Q&A (45 Q&A)** | [mid-review-viva-qa.md](file:///C:/Users/Arbaj%20M%20Jamadar/Desktop/PolyGen/docs/mid-review/viva/mid-review-viva-qa.md) | `[COMPLETE]` | Distribute among all 4 team members for viva prep |
-| 11 | **Review Video Plan & Storyboard** | [review-video-plan.md](file:///C:/Users/Arbaj%20M%20Jamadar/Desktop/PolyGen/docs/mid-review/video-plan/review-video-plan.md) | `[MANUAL RECORDING PENDING]` | Record narrated `.mp4` walkthrough using the storyboard |
-| 12 | **Progress Log (10 Nov – 6 Dec 2026)** | [progress-log.md](file:///C:/Users/Arbaj%20M%20Jamadar/Desktop/PolyGen/docs/progress-log.md) | `[COMPLETE]` | Ready |
-| 13 | **GitHub Repository (`main`)** | `https://github.com/Sheefa04/PolyGen.git` | `[APPROVAL NEEDED TO PUSH DOCS]` | Code commit `8d234d5` is pushed; approve committing & pushing `docs/` (excluding `*.backup` files) |
-| 14 | **Application Testing** | Backend + Frontend (`oxlint`, `tsc -b`, `vite build`, Python checks) | `[PASSED]` | Run one live browser smoke test before the demo |
+| 1 | Mid-Review Project Report | `report/PolyGen-Mid-Review-Report.docx` | Updated | Review final details and formatting |
+| 2 | Mid-Review Presentation | `presentation/PolyGen-Mid-Review-Presentation.pptx` | Updated | Review slides and practise |
+| 3 | Architecture Diagram | `diagrams/architecture-diagram.png` | Complete | Verify labels |
+| 4 | Project Workflow Diagram | `diagrams/workflow-diagram.png` | Complete | Verify labels |
+| 5 | Data Flow Diagram | `diagrams/data-flow-diagram.png` | Complete | Verify labels |
+| 6 | Module Documentation | `modules/module-documentation.md` | Prepared | Review before submission |
+| 7 | Individual Work Distribution | `work-distribution/work-distribution.md` | Updated | Review responsibilities |
+| 8 | Application Screenshots | `screenshots/` | Captured | Verify all 12 images |
+| 9 | Demo Speaking Script | `demo-script/demo-speaking-script.md` | Updated | Practise the live demo |
+| 10 | Mid-Review Viva Q&A | `viva/mid-review-viva-qa.md` | Prepared | Revise questions |
+| 11 | Review Video Plan | `video-plan/review-video-plan.md` | Updated | Record narrated video |
+| 12 | Progress Log | `../progress-log.md` | Prepared | Verify latest progress |
+| 13 | GitHub Repository | `https://github.com/Sheefa04/PolyGen.git` | Synced before document edits | Review and push approved changes |
+| 14 | Application Testing | Backend and frontend checks | Previously passed | Run a final live smoke test |
 
----
+## Before Submission
 
-## Pre-Submission Quick Check
-- [ ] All `[PLACEHOLDER]` fields filled in Report, Presentation, Work Distribution, and Demo Script.
-- [ ] Narrated demo video recorded and saved.
-- [ ] Final PDF export generated from `.docx` if college requires PDF alongside `.docx`.
-- [ ] Backup files (`*.day10-backup`, `*.day25-backup`, `*.multi-object-backup`) remain untracked and excluded from Git commits.
-- [ ] Reviewed `docs/mid-review/` and approved Git push to `origin main`.
+- [ ] Review the updated report and presentation.
+- [ ] Confirm college and department details.
+- [ ] Verify the individual project details.
+- [ ] Check that all diagrams and screenshots are visible.
+- [ ] Practise the live application demonstration.
+- [ ] Record and review the narrated MP4 demo.
+- [ ] Generate a PDF copy of the report if required by the college.
+- [ ] Keep local backup files outside the Git repository.
+- [ ] Review Git changes before committing and pushing.
+
+## Important Technical Note
+
+The current application uses deterministic multilingual prompt parsing and procedural Three.js geometry. The image workflow creates a textured sphere prototype. Actual AI Text-to-3D and Image-to-3D provider integration is future scope.
+
+The report and presentation should describe the implemented functionality accurately.

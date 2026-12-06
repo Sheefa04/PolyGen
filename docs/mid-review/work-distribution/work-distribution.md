@@ -1,69 +1,49 @@
-# PolyGen – Team Work Distribution Document
+# PolyGen ? Individual Project Work Distribution
 
-**Project:** PolyGen – Multilingual GenAI-based Text-to-3D and Image-to-3D Studio  
-**Repository:** https://github.com/Sheefa04/PolyGen.git  
-**Project Duration:** 10 November 2026 – 10 December 2026 (Mid-Review Status as of 6 December 2026)  
-**Team Size:** 4 Members (Led by Team Leader)
+**Project:** PolyGen - Multilingual Text-to-3D and Image-to-3D Studio
+**Developer:** Sheefa Jahangir Pathan
+**Project Type:** Individual Project
+**College:** Dr D Y Patil Technical Campus
+**Department:** Artificial Intelligence and Data Science
+**Project Duration:** 10 November 2026 ? 10 December 2026
+**Repository:** https://github.com/Sheefa04/PolyGen.git
 
-> **Important Transparency Note:** Git commit history on `main` (`22` commits from `7be88fd` on 12 November 2026 through `8d234d5` on 6 December 2026) shows commits authored under the repository owner's Git identities (`SHEEFA J PATHAN` / `Sheefa04`), and no separate team-member roster file existed in the repository. Therefore, team member names and any member-specific task confirmations are marked clearly as **`[CONFIRM / FILL IN]`** placeholders below so nothing is fabricated.
+## Project Responsibility
 
----
+PolyGen is an individual project. Planning, implementation, integration, testing, documentation, and version control are handled by the individual developer.
 
-## Team Roster Placeholders
+| Work Area | Responsibility | Evidence |
+| :--- | :--- | :--- |
+| Project setup and architecture | Designed and maintained the project structure and application architecture | Repository and documentation |
+| Backend development | Implemented FastAPI endpoints, SQLite storage, authentication, and API logic | `backend/main.py` |
+| Multilingual prompt processing | Developed English, Hindi, and Hinglish prompt parsing and aliases | Backend and frontend parser logic |
+| Frontend development | Developed the React and TypeScript Studio interface and Inspector | `frontend/src/` |
+| 3D scene development | Integrated Three.js rendering, multi-object scenes, and GLB export | `frontend/src/App.tsx` |
+| Image workflow | Implemented image validation and the textured sphere prototype workflow | Image validation API and frontend |
+| Saving and persistence | Implemented local and authenticated creation saving and retrieval | SQLite and browser storage |
+| Testing and debugging | Performed parser, API, UI, and build verification | Test records and Git history |
+| Documentation | Prepared report, presentation, diagrams, module documentation, and demo materials | `docs/mid-review/` |
+| Version control | Maintained project commits and repository synchronization | Git history |
 
-| Role | Name | Roll Number / ID | Primary Area | Verification Status |
-| :--- | :--- | :--- | :--- | :--- |
-| **Team Leader** | `[TEAM LEADER NAME - CONFIRM]` | `[ROLL NO]` | Architecture, Backend API, Multilingual NLP, 3D Scene Integration, GitHub & QA | Verified in repository commits & progress log |
-| **Team Member 2** | `[TEAM MEMBER 2 NAME - CONFIRM]` | `[ROLL NO]` | `[CONFIRM]` Frontend UI, Dashboard & Inspector Components | Proposed allocation – `[CONFIRM MEMBER CONTRIBUTION]` |
-| **Team Member 3** | `[TEAM MEMBER 3 NAME - CONFIRM]` | `[ROLL NO]` | `[CONFIRM]` Three.js Viewer, GLB Export & Multi-Object Scene Testing | Proposed allocation – `[CONFIRM MEMBER CONTRIBUTION]` |
-| **Team Member 4** | `[TEAM MEMBER 4 NAME - CONFIRM]` | `[ROLL NO]` | `[CONFIRM]` Documentation, Mid-Review Diagrams, Test Cases & Presentation | Proposed allocation – `[CONFIRM MEMBER CONTRIBUTION]` |
+## Individual Developer Responsibilities
 
----
+The following responsibilities are handled individually:
 
-## Module-Wise Responsibility Matrix
+1. Planning the project and maintaining its architecture.
+2. Developing the React frontend and FastAPI backend.
+3. Implementing multilingual prompt recognition.
+4. Integrating procedural 3D geometry and multi-object scene editing.
+5. Implementing authentication and creation persistence.
+6. Testing application behaviour and resolving issues.
+7. Preparing project documentation and review materials.
+8. Maintaining the Git repository and project progress log.
 
-| Work Area / Module | Primary Owner | Supporting Member(s) | Evidence / Status in Repo |
-| :--- | :--- | :--- | :--- |
-| Project Setup, Architecture & Git Integration | **Team Leader** | All Members `[CONFIRM]` | Verified (`7be88fd` .. `8d234d5`) |
-| FastAPI Backend, SQLite Database & JWT Authentication | **Team Leader** | `[CONFIRM]` | Verified in `backend/main.py` (`2bd553f`, `fbeac5c`) |
-| Multilingual NLP Parser (English, Hindi, Hinglish) | **Team Leader** | `[CONFIRM]` | Verified (`8c64f91`, `7865965`, `fad1e00`, `8d234d5`) |
-| React + TypeScript Dashboard, Inspector & CSS Theme | **Team Member 2** `[CONFIRM]` | Team Leader | Implemented in `frontend/src/App.tsx` & `App.css` `[CONFIRM]` |
-| Three.js 3D Viewer, Multi-Object Scene & GLB Export | **Team Member 3** `[CONFIRM]` | Team Leader | Implemented in `frontend/src/App.tsx` (`9f5ceaa`, `9fcf627`) `[CONFIRM]` |
-| Image Upload Validation & Textured Sphere Prototype | **Team Member 2 / 3** `[CONFIRM]` | Team Leader | Implemented in `/api/image/validate` & `App.tsx` `[CONFIRM]` |
-| My Creations (Cloud CRUD & LocalStorage Persistence) | **Team Leader** | Team Member 2 `[CONFIRM]` | Implemented (`b1b5326`, `fbeac5c`, `f30bcfd`) `[CONFIRM]` |
-| Mid-Review Documentation, Diagrams, PPT, Report & Viva Prep | **Team Member 4** `[CONFIRM]` | All Members | Prepared in `docs/mid-review/` `[CONFIRM]` |
-| Manual Regression Testing, Screenshots & Demo Video | **All Members** `[CONFIRM]` | Team Leader | Checklist prepared; manual browser screenshots/video `[PENDING]` |
+## Current Project Status
 
----
+The application currently supports deterministic multilingual prompt parsing, procedural Three.js primitive generation, multi-object editing, saving, authentication, and GLB export.
 
-## Detailed Role Summary (To Be Confirmed by Team)
+The image workflow currently creates a textured sphere prototype. Actual neural AI Text-to-3D and Image-to-3D provider integration remains future scope.
 
-### 1. Team Leader (`[TEAM LEADER NAME - CONFIRM]`)
-- **Verified / Assigned Responsibilities:**
-  - Defined system architecture and connected React frontend to FastAPI backend.
-  - Built SQLite schema (`users`, `creations`), PBKDF2 password hashing, and JWT authentication.
-  - Developed multilingual prompt processing (English, Hindi, Hinglish) and multi-object parsing.
-  - Reviewed code, resolved dependency/parser/disposal bugs, and coordinated Git commits.
+## Transparency Note
 
-### 2. Team Member 2 (`[TEAM MEMBER 2 NAME - CONFIRM]`) — `[CONFIRM]`
-- **Proposed / Assigned Responsibilities:**
-  - Assisted with Studio, My Creations, and User Profile UI layouts and sage-green styling.
-  - Assisted with Inspector controls (name, colour picker, dimension inputs) and authentication forms.
-  - Participated in prompt testing (English/Hindi/Hinglish) and UI responsiveness checks.
-
-### 3. Team Member 3 (`[TEAM MEMBER 3 NAME - CONFIRM]`) — `[CONFIRM]`
-- **Proposed / Assigned Responsibilities:**
-  - Assisted with Three.js scene setup, lighting, grid, pointer drag rotation, and zoom.
-  - Assisted with multi-object scene rendering, Reset View, and `GLTFExporter` `.glb` export verification.
-  - Participated in image upload validation and sphere prototype testing.
-
-### 4. Team Member 4 (`[TEAM MEMBER 4 NAME - CONFIRM]`) — `[CONFIRM]`
-- **Proposed / Assigned Responsibilities:**
-  - Prepared and formatted Mid-Review documentation, module descriptions, DFD/architecture/workflow materials, and submission checklist.
-  - Coordinated progress log verification, viva Q&A preparation, presentation slides, and review video recording plan.
-
----
-
-### Action Required Before Submission
-1. Replace all `[TEAM ... NAME - CONFIRM]` and `[ROLL NO]` placeholders with actual team member names and roll numbers.
-2. Confirm or adjust each member's assigned tasks in the table above so it accurately reflects every team member's contribution during the Mid-Review viva.
+This is an individual project, not a four-member team project. No additional student contributions or guide assignment are claimed in this document.
