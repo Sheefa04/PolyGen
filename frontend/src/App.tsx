@@ -12,6 +12,8 @@ import {
   Palette,
   Ruler,
   RotateCcw,
+  Undo2,
+  Redo2,
   Trash2,
   FolderOpen,
   Download,
@@ -47,6 +49,23 @@ type SceneObject = {
     z: number;
   };
 };
+type HistoryMeshSnapshot = {
+  id: string;
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material | THREE.Material[];
+  position: [number, number, number];
+  rotation: [number, number, number];
+  scale: [number, number, number];
+  castShadow: boolean;
+  receiveShadow: boolean;
+};
+
+type SceneHistorySnapshot = {
+  objects: SceneObject[];
+  selectedId: string | null;
+  meshes: HistoryMeshSnapshot[];
+};
+
 type ActiveView = 'studio' | 'creations' | 'profile';
 
 type AuthUser = {
@@ -237,6 +256,45 @@ function getPromptDimensions(
   };
 }
 
+// Clone a material and its texture map for independent history snapshots.
+function cloneMaterialResource(material: THREE.Material): THREE.Material {
+  const clonedMaterial = material.clone();
+
+  if (
+    material instanceof THREE.MeshStandardMaterial &&
+    clonedMaterial instanceof THREE.MeshStandardMaterial &&
+    material.map
+  ) {
+    clonedMaterial.map = material.map.clone();
+    clonedMaterial.map.needsUpdate = true;
+  }
+
+  return clonedMaterial;
+}
+
+// Release resources owned by a saved history snapshot.
+function disposeHistorySnapshot(snapshot: SceneHistorySnapshot) {
+  snapshot.meshes.forEach((savedMesh) => {
+    savedMesh.geometry.dispose();
+
+    const materials = Array.isArray(savedMesh.material)
+      ? savedMesh.material
+      : [savedMesh.material];
+
+    materials.forEach((material) => {
+      if (
+        material instanceof THREE.MeshStandardMaterial &&
+        material.map
+      ) {
+        material.map.dispose();
+        material.map = null;
+      }
+
+      material.dispose();
+    });
+  });
+}
+
 // Dispose geometry, materials, and texture maps owned by a mesh.
 function disposeMeshResources(mesh: THREE.Mesh) {
   mesh.geometry.dispose();
@@ -377,6 +435,11 @@ function App() {
   const sceneRef = useRef<THREE.Scene | null>(null);
   const sceneMeshesRef = useRef<Map<string, THREE.Mesh>>(new Map());
   const selectedObjectIdRef = useRef<string | null>(null);
+  const undoStackRef = useRef<SceneHistorySnapshot[]>([]);
+  const redoStackRef = useRef<SceneHistorySnapshot[]>([]);
+  const historyLimit = 30;
+  const [historyVersion, setHistoryVersion] = useState(0);
+
   const [color, setColor] = useState('#8EAA9B');
   const [prompt, setPrompt] = useState('');
   const [objectName, setObjectName] = useState('Procedural cube');
@@ -697,6 +760,123 @@ function App() {
     setSelectedCreationId(null);
   };
 
+  // Delete one object from the current 3D scene.
+  const deleteSceneObject = (id: string) => {
+    const mesh = sceneMeshesRef.current.get(id);
+    const scene = sceneRef.current;
+
+    if (!mesh || !scene) {
+      setMessage('Unable to delete this object.');
+      return;
+    }
+
+    recordHistorySnapshot();
+
+    scene.remove(mesh);
+    disposeMeshResources(mesh);
+    sceneMeshesRef.current.delete(id);
+
+    const remainingObjects = sceneObjects.filter((item) => item.id !== id);
+    setSceneObjects(remainingObjects);
+
+    if (selectedObjectIdRef.current === id) {
+      const nextObject = remainingObjects[0];
+
+      if (nextObject) {
+        selectSceneObject(nextObject.id);
+      } else {
+        selectedObjectIdRef.current = null;
+        setSelectedObjectId(null);
+        meshRef.current = null;
+        setObjectName('');
+        setCurrentShape('cube');
+        setColor('#8EAA9B');
+        setDimensions({
+          width: '1.50',
+          height: '1.50',
+          depth: '1.50',
+        });
+        setSelectedCreationId(null);
+      }
+    }
+
+    setMessage('Object deleted from the current scene.');
+  };
+
+  // Duplicate the selected object with independent geometry and materials.
+  const duplicateSceneObject = (id: string) => {
+    const sourceObject = sceneObjects.find((item) => item.id === id);
+    const sourceMesh = sceneMeshesRef.current.get(id);
+    const scene = sceneRef.current;
+
+    if (!sourceObject || !sourceMesh || !scene) {
+      setMessage('Unable to duplicate this object.');
+      return;
+    }
+
+    recordHistorySnapshot();
+
+    const cloneMaterial = (material: THREE.Material): THREE.Material => {
+      const clonedMaterial = material.clone();
+
+      if (
+        material instanceof THREE.MeshStandardMaterial &&
+        clonedMaterial instanceof THREE.MeshStandardMaterial &&
+        material.map
+      ) {
+        clonedMaterial.map = material.map.clone();
+        clonedMaterial.map.needsUpdate = true;
+      }
+
+      return clonedMaterial;
+    };
+
+    const duplicatedMaterial = Array.isArray(sourceMesh.material)
+      ? sourceMesh.material.map(cloneMaterial)
+      : cloneMaterial(sourceMesh.material);
+
+    const duplicateMesh = new THREE.Mesh(
+      sourceMesh.geometry.clone(),
+      duplicatedMaterial
+    );
+
+    duplicateMesh.position.copy(sourceMesh.position);
+    duplicateMesh.position.x += 2.25;
+    duplicateMesh.rotation.copy(sourceMesh.rotation);
+    duplicateMesh.scale.copy(sourceMesh.scale);
+    duplicateMesh.castShadow = sourceMesh.castShadow;
+    duplicateMesh.receiveShadow = sourceMesh.receiveShadow;
+
+    const duplicateId = `duplicate-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    const duplicateObject: SceneObject = {
+      ...sourceObject,
+      id: duplicateId,
+      name: `${sourceObject.name} Copy`,
+      dimensions: { ...sourceObject.dimensions },
+      position: {
+        x: duplicateMesh.position.x,
+        y: duplicateMesh.position.y,
+        z: duplicateMesh.position.z,
+      },
+    };
+
+    scene.add(duplicateMesh);
+    sceneMeshesRef.current.set(duplicateId, duplicateMesh);
+
+    setSceneObjects((previous) => [...previous, duplicateObject]);
+    selectedObjectIdRef.current = duplicateId;
+    setSelectedObjectId(duplicateId);
+    meshRef.current = duplicateMesh;
+    setObjectName(duplicateObject.name);
+    setCurrentShape(duplicateObject.shape);
+    setColor(duplicateObject.color);
+    setDimensions({ ...duplicateObject.dimensions });
+    setSelectedCreationId(null);
+
+    setMessage('Object duplicated successfully.');
+  };
+
   // Create and manage the Three.js scene.
   useEffect(() => {
     const container = mountRef.current;
@@ -920,6 +1100,191 @@ if (selectedMesh) {
       )
     );
   };
+
+  // Capture an independent copy of the complete current scene.
+  const captureSceneSnapshot = (): SceneHistorySnapshot => {
+    const meshes: HistoryMeshSnapshot[] = [];
+
+    sceneMeshesRef.current.forEach((mesh, id) => {
+      const material = Array.isArray(mesh.material)
+        ? mesh.material.map(cloneMaterialResource)
+        : cloneMaterialResource(mesh.material);
+
+      meshes.push({
+        id,
+        geometry: mesh.geometry.clone(),
+        material,
+        position: [mesh.position.x, mesh.position.y, mesh.position.z],
+        rotation: [mesh.rotation.x, mesh.rotation.y, mesh.rotation.z],
+        scale: [mesh.scale.x, mesh.scale.y, mesh.scale.z],
+        castShadow: mesh.castShadow,
+        receiveShadow: mesh.receiveShadow,
+      });
+    });
+
+    return {
+      objects: sceneObjects.map((item) => ({
+        ...item,
+        dimensions: { ...item.dimensions },
+        position: { ...item.position },
+      })),
+      selectedId: selectedObjectIdRef.current,
+      meshes,
+    };
+  };
+
+  // Save the current scene before a user action changes it.
+  const recordHistorySnapshot = () => {
+    const snapshot = captureSceneSnapshot();
+
+    undoStackRef.current.push(snapshot);
+
+    while (undoStackRef.current.length > historyLimit) {
+      const oldest = undoStackRef.current.shift();
+      if (oldest) disposeHistorySnapshot(oldest);
+    }
+
+    redoStackRef.current.forEach(disposeHistorySnapshot);
+    redoStackRef.current = [];
+
+    setHistoryVersion((version) => version + 1);
+  };
+
+  // Restore a saved snapshot while keeping its history copy reusable.
+  const restoreSceneSnapshot = (snapshot: SceneHistorySnapshot) => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+
+    sceneMeshesRef.current.forEach((mesh) => {
+      scene.remove(mesh);
+      disposeMeshResources(mesh);
+    });
+    sceneMeshesRef.current.clear();
+
+    snapshot.meshes.forEach((savedMesh) => {
+      const geometry = savedMesh.geometry.clone();
+      const material = Array.isArray(savedMesh.material)
+        ? savedMesh.material.map(cloneMaterialResource)
+        : cloneMaterialResource(savedMesh.material);
+
+      const mesh = new THREE.Mesh(geometry, material);
+
+      mesh.position.set(...savedMesh.position);
+      mesh.rotation.set(...savedMesh.rotation);
+      mesh.scale.set(...savedMesh.scale);
+      mesh.castShadow = savedMesh.castShadow;
+      mesh.receiveShadow = savedMesh.receiveShadow;
+
+      scene.add(mesh);
+      sceneMeshesRef.current.set(savedMesh.id, mesh);
+    });
+
+    const restoredObjects = snapshot.objects.map((item) => ({
+      ...item,
+      dimensions: { ...item.dimensions },
+      position: { ...item.position },
+    }));
+
+    setSceneObjects(restoredObjects);
+
+    const restoredSelection = restoredObjects.find(
+      (item) => item.id === snapshot.selectedId
+    );
+
+    const selectedId = restoredSelection?.id ?? null;
+    selectedObjectIdRef.current = selectedId;
+    setSelectedObjectId(selectedId);
+    meshRef.current = selectedId
+      ? sceneMeshesRef.current.get(selectedId) ?? null
+      : null;
+
+    if (restoredSelection) {
+      setObjectName(restoredSelection.name);
+      setCurrentShape(restoredSelection.shape);
+      setColor(restoredSelection.color);
+      setDimensions({ ...restoredSelection.dimensions });
+    } else {
+      setObjectName("");
+      setCurrentShape("cube");
+      setColor("#8EAA9B");
+      setDimensions({
+        width: "1.50",
+        height: "1.50",
+        depth: "1.50",
+      });
+    }
+
+    setSelectedCreationId(null);
+    setMessage("Scene history restored successfully.");
+  };
+
+  // Undo the most recent recorded scene change.
+  const undoScene = () => {
+    if (undoStackRef.current.length === 0) return;
+
+    const currentSnapshot = captureSceneSnapshot();
+    const previousSnapshot = undoStackRef.current.pop();
+
+    if (!previousSnapshot) return;
+
+    redoStackRef.current.push(currentSnapshot);
+    restoreSceneSnapshot(previousSnapshot);
+    setHistoryVersion((version) => version + 1);
+  };
+
+  // Redo the most recently undone scene change.
+  const redoScene = () => {
+    if (redoStackRef.current.length === 0) return;
+
+    const currentSnapshot = captureSceneSnapshot();
+    const nextSnapshot = redoStackRef.current.pop();
+
+    if (!nextSnapshot) return;
+
+    undoStackRef.current.push(currentSnapshot);
+
+    while (undoStackRef.current.length > historyLimit) {
+      const oldest = undoStackRef.current.shift();
+      if (oldest) disposeHistorySnapshot(oldest);
+    }
+
+    restoreSceneSnapshot(nextSnapshot);
+    setHistoryVersion((version) => version + 1);
+  };
+
+  // Keyboard shortcuts for scene history. Ignore shortcuts while typing.
+  useEffect(() => {
+    const handleHistoryShortcut = (event: KeyboardEvent) => {
+      const target = event.target;
+      const isTypingTarget =
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT');
+
+      if (isTypingTarget || !(event.ctrlKey || event.metaKey)) return;
+
+      const key = event.key.toLowerCase();
+
+      if (key === 'z' && event.shiftKey) {
+        if (redoStackRef.current.length === 0) return;
+        event.preventDefault();
+        redoScene();
+      } else if (key === 'z') {
+        if (undoStackRef.current.length === 0) return;
+        event.preventDefault();
+        undoScene();
+      } else if (key === 'y') {
+        if (redoStackRef.current.length === 0) return;
+        event.preventDefault();
+        redoScene();
+      }
+    };
+
+    window.addEventListener('keydown', handleHistoryShortcut);
+    return () => window.removeEventListener('keydown', handleHistoryShortcut);
+  }, [historyVersion, sceneObjects, selectedObjectId]);
 
   // Apply Inspector colour and dimensions to the selected mesh.
   useEffect(() => {
@@ -1264,6 +1629,8 @@ if (selectedMesh) {
         dimensions
       );
 
+      recordHistorySnapshot();
+
       currentMesh.geometry.dispose();
       currentMesh.geometry = createGeometry(shape);
       if (currentMesh.material instanceof THREE.MeshStandardMaterial) {
@@ -1296,6 +1663,13 @@ if (selectedMesh) {
     }
 
     const objectsToCreate = backendAnalysis.objects;
+    if (objectsToCreate.length === 0) {
+      setMessage('No valid objects were generated. Please try another prompt.');
+      return;
+    }
+
+    recordHistorySnapshot();
+
     const createdObjects: SceneObject[] = [];
     let lastCreatedMesh: THREE.Mesh | null = null;
 
@@ -2022,6 +2396,32 @@ const openCreation = (creation: SavedCreation) => {
 
                   <button
                     type="button"
+                    onClick={undoScene}
+                    disabled={undoStackRef.current.length === 0}
+                    title="Undo (Ctrl+Z)"
+                    aria-label="Undo"
+                    className="create-button"
+                    style={{ padding: '9px 11px', opacity: undoStackRef.current.length === 0 ? 0.45 : 1 }}
+                  >
+                    <Undo2 size={15} />
+                    Undo
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={redoScene}
+                    disabled={redoStackRef.current.length === 0}
+                    title="Redo (Ctrl+Y)"
+                    aria-label="Redo"
+                    className="create-button"
+                    style={{ padding: '9px 11px', opacity: redoStackRef.current.length === 0 ? 0.45 : 1 }}
+                  >
+                    <Redo2 size={15} />
+                    Redo
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={saveCreation}
                     className="create-button"
                     disabled={isSaving}
@@ -2194,10 +2594,73 @@ const openCreation = (creation: SavedCreation) => {
                   </button>
                 ))}
               </div>
+
+              {sceneObjects.length === 0 && (
+                <p style={{ color: '#68716B', fontSize: '12px', margin: '8px 0' }}>
+                  Scene is empty. Generate a shape to get started.
+                </p>
+              )}
+
+              <button
+                type="button"
+                onClick={() => selectedObjectId && duplicateSceneObject(selectedObjectId)}
+                disabled={!selectedObjectId}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  width: '100%',
+                  marginTop: '10px',
+                  padding: '9px',
+                  border: '1px solid #C9D9CE',
+                  borderRadius: '8px',
+                  background: selectedObjectId ? '#EDF3EE' : '#F5F5F5',
+                  color: selectedObjectId ? '#587363' : '#A0A0A0',
+                  cursor: selectedObjectId ? 'pointer' : 'not-allowed',
+                  font: 'inherit',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                }}
+              >
+                <Layers3 size={15} />
+                Duplicate selected object
+              </button>
+
+              <button
+                type="button"
+                onClick={() => selectedObjectId && deleteSceneObject(selectedObjectId)}
+                disabled={!selectedObjectId}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  width: '100%',
+                  marginTop: '10px',
+                  padding: '9px',
+                  border: '1px solid #E8C9C9',
+                  borderRadius: '8px',
+                  background: selectedObjectId ? '#FFF5F5' : '#F5F5F5',
+                  color: selectedObjectId ? '#B04444' : '#A0A0A0',
+                  cursor: selectedObjectId ? 'pointer' : 'not-allowed',
+                  font: 'inherit',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                }}
+              >
+                <Trash2 size={15} />
+                Delete selected object
+              </button>
             </div>
 
             <div className="inspector-section">
               <p className="section-label">SELECTED OBJECT</p>
+              {!selectedObjectId && (
+                <p style={{ color: '#68716B', fontSize: '12px' }}>
+                  No object selected.
+                </p>
+              )}
               <div className="selected-object">
                 <div className="object-thumbnail">
                   <Box size={23} strokeWidth={1.6} />
@@ -2206,6 +2669,7 @@ const openCreation = (creation: SavedCreation) => {
                   <input
                     type="text"
                     value={objectName}
+                    disabled={!selectedObjectId}
                     onChange={(event) => {
                       const nextName = event.target.value;
                       setObjectName(nextName);
@@ -2244,6 +2708,7 @@ const openCreation = (creation: SavedCreation) => {
                 <input
                   type="color"
                   value={color}
+                  disabled={!selectedObjectId}
                   onChange={(event) => {
                     const nextColor = event.target.value;
                     setColor(nextColor);
@@ -2273,6 +2738,7 @@ const openCreation = (creation: SavedCreation) => {
                   <span style={{ textTransform: 'capitalize' }}>{key}</span>
                   <input
                     type="number"
+                    disabled={!selectedObjectId}
                     min="0.1"
                     max="10"
                     step="0.1"
