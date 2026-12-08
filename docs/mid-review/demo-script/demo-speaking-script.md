@@ -1,11 +1,11 @@
-# PolyGen ? Mid-Review Demo Speaking Script (5?7 Minutes)
+# PolyGen – Mid-Review Demo Speaking Script (5–7 Minutes)
 
 **Presenter:** Sheefa Jahangir Pathan
 **Project Type:** Individual Project
 
 > Speak slowly, pause between sections, and point to the screen during the live demonstration.
 
-## 1. Introduction (0:00 ? 0:45)
+## 1. Introduction (0:00 – 0:45)
 
 Good morning/afternoon respected faculty members and reviewers.
 
@@ -13,7 +13,7 @@ My name is **Sheefa Jahangir Pathan**. I am presenting my individual project, **
 
 PolyGen is a web-based 3D creation workspace. Users can describe 3D objects in English, Hindi, or Hinglish, customize them, save scenes, and export them as `.glb` files.
 
-## 2. Problem Statement and Objectives (0:45 ? 1:45)
+## 2. Problem Statement and Objectives (0:45 – 1:45)
 
 Traditional 3D modelling tools are powerful but can be difficult for beginners. Many prompt-based tools also focus mainly on English input.
 
@@ -25,7 +25,7 @@ The main objectives of PolyGen are:
 4. Support GLB export.
 5. Prepare an image workflow as a foundation for future AI-based 3D reconstruction.
 
-## 3. Technology Stack and Architecture (1:45 ? 2:45)
+## 3. Technology Stack and Architecture (1:45 – 2:45)
 
 *(Show the architecture diagram.)*
 
@@ -43,7 +43,7 @@ For modifier prompts such as "Make it pink", the selected object can be updated 
 
 **Important:** Current text generation uses deterministic keyword parsing and procedural geometry. Actual AI Text-to-3D and Image-to-3D integration is planned as future work.
 
-## 4. Live Application Demonstration (2:45 ? 5:15)
+## 4. Live Application Demonstration (2:45 – 5:15)
 
 Now I will demonstrate the working PolyGen application.
 
@@ -55,7 +55,7 @@ When PolyGen opens, the Studio displays a 3D object in the Three.js viewer. I ca
 
 First, I enter `Create a red sphere`.
 
-Next, I enter the Hindi prompt `??? ??????`. PolyGen recognizes it and creates a green cube.
+Next, I enter the Hindi prompt `हरा घन`. PolyGen recognizes it and creates a green cube.
 
 Then I enter `ek aasmani neela shanku banao` to create a sky-blue cone.
 
@@ -77,13 +77,13 @@ I can save a creation, open My Creations, and reopen a saved scene.
 
 Finally, I can use Export GLB to download the multi-object scene as a `.glb` file.
 
-## 5. Testing and Results (5:15 ? 5:50)
+## 5. Testing and Results (5:15 – 5:50)
 
 During development, I performed backend syntax and functional checks, parser testing for English, Hindi, and Hinglish, authentication and CRUD checks, and image validation checks.
 
 Frontend linting and production build checks also passed. Manual browser testing verified important scene editing and export workflows.
 
-## 6. Limitations and Future Scope (5:50 ? 6:25)
+## 6. Limitations and Future Scope (5:50 – 6:25)
 
 Current limitations include:
 
@@ -94,7 +94,7 @@ Current limitations include:
 
 Future improvements include actual AI provider integration, more scene controls, and a formal automated regression test suite.
 
-## 7. Conclusion (6:25 ? 6:45)
+## 7. Conclusion (6:25 – 6:45)
 
 To conclude, PolyGen demonstrates multilingual prompt processing, multi-object 3D editing, authentication, persistent saving, and GLB export.
 

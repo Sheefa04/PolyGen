@@ -16,7 +16,7 @@ This document describes all 12 core modules implemented in **PolyGen** (verified
 
 ## 2. Authentication Module
 
-- **Purpose**: Allow users to register accounts, sign in securely, stay logged in via JWT tokens, and protect their cloud-saved 3D creations.
+- **Purpose**: Allow users to register accounts, sign in securely, stay logged in via JWT tokens, and protect access to their backend-stored 3D creations.
 - **Working**:
   - **Signup (`POST /api/auth/signup`)**: Validates email format and password length (minimum 8 characters), hashes the password with a random 16-byte hex salt using `PBKDF2-HMAC-SHA256` (600,000 iterations), stores the user in SQLite, and returns an `HS256` JWT token (60-minute expiry).
   - **Login (`POST /api/auth/login`)**: Verifies the password hash using constant-time `hmac.compare_digest` and issues a fresh JWT token.
@@ -113,7 +113,7 @@ This document describes all 12 core modules implemented in **PolyGen** (verified
 
 ## 10. Creation Management Module
 
-- **Purpose**: Let users save, view, reopen, update, and delete 3D scenes—supporting both guest browser storage and authenticated cloud storage.
+- **Purpose**: Let users save, view, reopen, update, and delete 3D scenes—supporting guest browser storage and authenticated backend SQLite storage.
 - **Working**:
   - **Save / Update (`saveCreation`)**: Serializes the entire `sceneObjects` array into `creation_data` JSON. Signed-in users save/update via `POST /api/creations` and `PUT /api/creations/{id}`; guests save/update in `localStorage` (`polygen-creations`).
   - **Library & Thumbnails (`CreationThumbnail`)**: Displays saved creations as cards, each rendering a static Three.js preview thumbnail.

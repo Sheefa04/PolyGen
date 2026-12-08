@@ -1,4 +1,4 @@
-# PolyGen Daily Progress Log
+﻿# PolyGen Daily Progress Log
 
 ## 11 November 2026
 
@@ -372,7 +372,51 @@ All the above features were tested successfully.
 - Explore actual AI Text-to-3D and Image-to-3D integration.
 
 **Status:** Multi-object saving, reopening, local persistence, GLB export, deletion and tested cloud save/update workflows completed successfully.
+@'
+from docx import Document
 
+path = r"docs/mid-review/report/PolyGen-Mid-Review-Report.docx"
+doc = Document(path)
+
+def update_paragraph(p):
+    old = p.text
+    new = old.replace("6 December 2026", "7 December 2026")
+    new = new.replace("commit bb5e57d", "commit 969d5ee")
+    if new != old:
+        p.text = new
+
+for p in doc.paragraphs:
+    update_paragraph(p)
+
+for table in doc.tables:
+    for row in table.rows:
+        for cell in row.cells:
+            for p in cell.paragraphs:
+                update_paragraph(p)
+
+# Update verified Vite version
+for row in doc.tables[3].rows:
+    for cell in row.cells:
+        for p in cell.paragraphs:
+            if "Vite 8.3.6" in p.text:
+                p.text = p.text.replace("Vite 8.3.6", "Vite 8.3.8")
+
+# Correct the browser-testing description
+for row in doc.tables[7].rows:
+    for cell in row.cells:
+        for p in cell.paragraphs:
+            p.text = p.text.replace(
+                "Automated Browser Walkthrough (Playwright + WebGL)",
+                "Manual Browser Walkthrough (WebGL)"
+            )
+            p.text = p.text.replace(
+                "Passed (12 screenshots + binary .glb download verified)",
+                "Passed (manual UI checks; 12 screenshot files available; binary .glb export verified)"
+            )
+
+doc.save(path)
+print("SUCCESS: Report updated.")
+'@ | .\backend\.venv\Scripts\python.exe -
 ## 27 November 2026 — Multilingual Colour Recognition Improvements
 
 ### Work Completed
@@ -453,11 +497,11 @@ All the above features were tested successfully.
   - Frontend `tsc -b && vite build`: Passed (2,086 modules transformed; non-blocking >500 kB chunk-size warning remains).
 - **Mid-Review Deliverables Prepared (`docs/mid-review/`)**:
   - Created System Architecture Diagram, Project Workflow Diagram, and Data Flow Diagram (PNG + editable Mermaid sources).
-  - Documented all 12 core modules, team work distribution (with confirmation placeholders), 5–7 minute demo script, 45 viva Q&A, review video recording plan, editable Word report (`.docx`), editable PowerPoint deck (`.pptx`), screenshot evidence, and final submission checklist.
+  - Documented all 12 core modules, individual project work distribution, 5–7 minute demo script, 45 viva Q&A, review video recording plan, editable Word report (`.docx`), editable PowerPoint deck (`.pptx`), screenshot evidence, and final submission checklist.
 
 ### Work in Progress
-- Final team confirmation of member names, college/certificate placeholders, and manual Mid-Review screen recording video.
-- Interactive manual browser walkthrough of all studio flows prior to Mid-Review presentation.
+- Manual Mid-Review screen recording video and any remaining college-specific submission requirements.
+- Manual browser walkthrough completed; key studio workflows and 12 screenshot evidence files verified on 7 December 2026.
 
 ### Planned Future Work (By 10 December 2026 & Beyond)
 - Add delete confirmation modal in *My Creations*, Studio per-object delete / New Scene reset, and persistent per-object rotation saving in `creation_data`.
@@ -465,4 +509,21 @@ All the above features were tested successfully.
 - Create a formal `pytest` automated test file and update `README.md` and `frontend/index.html` title.
 - Evaluate and integrate real AI Text-to-3D and Image-to-3D providers with asynchronous job handling and `GLTFLoader` (pending cost and provider approval).
 
-**Status:** Core multilingual Text-to-3D studio (`8d234d5`) verified and pushed to `origin/main`; Mid-Review documentation package prepared in `docs/mid-review/` pending user review and approval.
+**Status:** Core multilingual Text-to-3D studio and subsequent fixes are available on `main` (latest verified application commit: `969d5ee`). Mid-Review documentation package audited on 8 December 2026; manual review-video recording and final submission remain pending.
+
+## Final Review Verification (7 December 2026)
+
+- Multi-object generation: Passed for a red sphere and blue cube.
+- Multi-object save and restoration: Passed; both objects restored successfully.
+- Recent Projects: Saved project visible and opens successfully.
+- GLB export: Passed; exported file contains 3 mesh objects.
+- GLB texture: Embedded PNG and material texture assignment verified; external visual check passed.
+- Backend health endpoint: Passed (`healthy`, `PolyGen`).
+- Backend prompt API: Passed for `Create a red cube`; returned cube, red colour, and expected dimensions.
+- Invalid prompt handling: Unsupported shape prompt correctly returned `success: False`.
+- Empty prompt validation: Empty input rejected by API validation.
+- Whitespace prompt validation: Rejected with `Prompt cannot be empty.`
+- Frontend production build: Passed (`tsc -b && vite build`); non-blocking bundle-size warning remains.
+- Git status: Local `main` synchronized with `origin/main`; three untracked backup files remain.
+
+**Note:** Text-to-3D currently uses procedural shape generation and prompt parsing. Real AI-powered Text-to-3D and full Image-to-3D reconstruction remain future enhancements.

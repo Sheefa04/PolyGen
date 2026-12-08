@@ -1,11 +1,11 @@
-# PolyGen ? Individual Project Work Distribution
+﻿# PolyGen - Individual Project Work Distribution
 
 **Project:** PolyGen - Multilingual Text-to-3D and Image-to-3D Studio
 **Developer:** Sheefa Jahangir Pathan
 **Project Type:** Individual Project
 **College:** Dr D Y Patil Technical Campus
 **Department:** Artificial Intelligence and Data Science
-**Project Duration:** 10 November 2026 ? 10 December 2026
+**Project Duration:** 10 November 2026 - 10 December 2026
 **Repository:** https://github.com/Sheefa04/PolyGen.git
 
 ## Project Responsibility

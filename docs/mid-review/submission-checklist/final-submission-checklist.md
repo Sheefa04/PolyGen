@@ -1,11 +1,11 @@
-# PolyGen ? Final Mid-Review Submission Checklist
+# PolyGen – Final Mid-Review Submission Checklist
 
 **Project:** PolyGen - Multilingual GenAI-based Text-to-3D and Image-to-3D Studio
 **Developer:** Sheefa Jahangir Pathan
 **Project Type:** Individual Project
 **College:** Dr D Y Patil Technical Campus
 **Department:** Artificial Intelligence and Data Science
-**Review Status Date:** 6 December 2026
+**Review Status Date:** 8 December 2026
 **Repository:** https://github.com/Sheefa04/PolyGen.git
 
 ## Deliverable Readiness Status
@@ -24,7 +24,7 @@
 | 10 | Mid-Review Viva Q&A | `viva/mid-review-viva-qa.md` | Prepared | Revise questions |
 | 11 | Review Video Plan | `video-plan/review-video-plan.md` | Updated | Record narrated video |
 | 12 | Progress Log | `../progress-log.md` | Prepared | Verify latest progress |
-| 13 | GitHub Repository | `https://github.com/Sheefa04/PolyGen.git` | Synced before document edits | Review and push approved changes |
+| 13 | GitHub Repository | `https://github.com/Sheefa04/PolyGen.git` | Pending review and push of approved document edits | Review and push approved changes |
 | 14 | Application Testing | Backend and frontend checks | Previously passed | Run a final live smoke test |
 
 ## Before Submission
