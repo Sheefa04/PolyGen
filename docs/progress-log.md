@@ -527,3 +527,19 @@ print("SUCCESS: Report updated.")
 - Git status: Local `main` synchronized with `origin/main`; three untracked backup files remain.
 
 **Note:** Text-to-3D currently uses procedural shape generation and prompt parsing. Real AI-powered Text-to-3D and full Image-to-3D reconstruction remain future enhancements.
+
+## Runtime Verification (9 December 2026)
+
+- Frontend production build: Passed (`tsc -b && vite build`); non-blocking bundle-size warning remains.
+- Backend startup and health endpoint: Passed (`HTTP 200`).
+- Basic 3D generation: Passed (`Create a big red cube`).
+- Colour modification: Passed (`Make it blue`).
+- Dimension modification: Passed (`Make it bigger`).
+- Multi-object generation: Passed (red sphere and blue cube).
+- Hindi/Hinglish prompt generation: Passed.
+- My Creations persistence: Passed; saved creation remained after page refresh and reopened successfully.
+- 3D viewer rotation and zoom: Passed.
+- GLB export: Verified; exported file contains 3 mesh objects.
+- Browser console: No errors observed.
+
+**Note:** Runtime tests confirm the existing procedural generation and editing workflows. Real AI-powered Text-to-3D and full Image-to-3D reconstruction remain future enhancements.
