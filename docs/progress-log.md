@@ -570,3 +570,17 @@ print("SUCCESS: Report updated.")
 - Added `backend/tests/test_persistence_api.py` covering signup, `/api/auth/me`, multi-object + `imageTexture` creation CRUD, and `401` invalid-token handling.
 - Verified frontend build (`tsc -b && vite build`), `oxlint` (0 errors), backend `pytest` API tests, and live Playwright E2E authenticated cloud persistence (signup, save procedural + image prototype, refresh, logout/login, reopen, delete).
 - Manually verified Guest creation deletion persistence in the browser: save a Guest creation, delete it, refresh the page, and confirm the deleted creation does not reappear.
+
+---
+
+## Tripo3D AI Backend Integration (Mocked & Verified, 12 December 2026)
+
+- Added safe environment-variable configuration in `backend/main.py` (`TRIPO_API_KEY`, `TRIPO_API_BASE_URL`, `TRIPO_REQUEST_TIMEOUT`) and created `backend/.env.example` (`.env` remains git-ignored).
+- Added separate async-job AI endpoints without disturbing `/api/prompt` or `/api/image/validate`:
+  - `GET /api/ai/status`
+  - `POST /api/ai/text-to-3d`
+  - `POST /api/ai/image-to-3d`
+  - `GET /api/ai/jobs/{job_id}`
+  - `GET /api/ai/jobs/{job_id}/glb`
+- Added `backend/tests/test_ai_tripo_api.py` testing unconfigured fallback (`503`), mocked Text-to-3D, mocked Image-to-3D, invalid image rejection (`400`), job polling, GLB streaming, and existing procedural `/api/prompt` compatibility.
+- Frontend `GLTFLoader` integration is pending user review of the backend results; real AI calls require setting `TRIPO_API_KEY` locally.

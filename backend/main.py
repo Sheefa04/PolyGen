@@ -3,11 +3,14 @@ import base64
 import binascii
 import hashlib
 import hmac
+import json
 import os
 import re
 import secrets
 import sqlite3
 import unicodedata
+import urllib.error
+import urllib.request
 
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -15,6 +18,7 @@ from typing import Literal, Optional, Any
 
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 from jose import jwt, JWTError
@@ -1117,3 +1121,281 @@ def validate_image(request: ImageValidationRequest):
         "size_bytes": len(image_bytes),
         "message": "Image received and validated by PolyGen backend.",
     }
+
+
+# =====================================================
+# AI TEXT-TO-3D & IMAGE-TO-3D (TRIPO3D API)
+# =====================================================
+
+class AITextTo3DRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=1000)
+
+
+class AIImageTo3DRequest(BaseModel):
+    filename: str = Field(min_length=1, max_length=255)
+    content_type: str
+    image_base64: str = Field(min_length=1, max_length=12_000_000)
+
+
+def _get_tripo_api_key() -> str:
+    return os.getenv("TRIPO_API_KEY", "").strip()
+
+
+def _get_tripo_base_url() -> str:
+    return os.getenv("TRIPO_API_BASE_URL", "https://api.tripo3d.ai/v2/openapi").rstrip("/")
+
+
+def _get_tripo_timeout() -> float:
+    try:
+        return max(1.0, float(os.getenv("TRIPO_REQUEST_TIMEOUT", "30")))
+    except ValueError:
+        return 30.0
+
+
+def _require_tripo_api_key() -> str:
+    api_key = _get_tripo_api_key()
+    if not api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Tripo3D API is not configured. Set TRIPO_API_KEY on the backend or use procedural generation.",
+        )
+    return api_key
+
+
+def _normalize_tripo_status(raw_status: Optional[str]) -> str:
+    status = (raw_status or "").lower().strip()
+    if status in ("queued", "pending"):
+        return "queued"
+    if status in ("running", "processing", "in_progress"):
+        return "running"
+    if status in ("success", "succeeded", "completed"):
+        return "success"
+    return "failed"
+
+
+def _extract_tripo_model_url(task_data: dict[str, Any]) -> Optional[str]:
+    output = task_data.get("output") or {}
+    if isinstance(output, dict):
+        return output.get("pbr_model") or output.get("model") or output.get("base_model")
+    return None
+
+
+def _tripo_request_json(
+    method: str,
+    path: str,
+    payload: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
+    api_key = _require_tripo_api_key()
+    url = f"{_get_tripo_base_url()}{path}"
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Accept": "application/json",
+    }
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=_get_tripo_timeout()) as resp:
+            raw = resp.read().decode("utf-8")
+            parsed = json.loads(raw)
+            if not isinstance(parsed, dict):
+                raise HTTPException(status_code=502, detail="Unexpected response from Tripo3D API.")
+            return parsed
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            raise HTTPException(status_code=502, detail="Tripo3D API authentication failed. Check TRIPO_API_KEY.")
+        raise HTTPException(status_code=502, detail=f"Tripo3D API returned HTTP {exc.code}.")
+    except (urllib.error.URLError, TimeoutError):
+        raise HTTPException(status_code=504, detail="Tripo3D API request timed out or could not be reached.")
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=502, detail="Tripo3D API returned invalid JSON.")
+
+
+def _tripo_upload_image(image_bytes: bytes, filename: str, content_type: str) -> str:
+    api_key = _require_tripo_api_key()
+    boundary = f"----PolyGenBoundary{secrets.token_hex(8)}"
+    safe_name = filename.replace("\\", "/").split("/")[-1] or "image.png"
+    body = (
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="file"; filename="{safe_name}"\r\n'
+        f"Content-Type: {content_type}\r\n\r\n"
+    ).encode("utf-8") + image_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
+
+    req = urllib.request.Request(
+        f"{_get_tripo_base_url()}/upload",
+        data=body,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+            "Accept": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=_get_tripo_timeout()) as resp:
+            parsed = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Tripo3D image upload failed with HTTP {exc.code}.")
+    except (urllib.error.URLError, TimeoutError):
+        raise HTTPException(status_code=504, detail="Tripo3D image upload timed out or could not be reached.")
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=502, detail="Tripo3D upload returned invalid JSON.")
+
+    token = ((parsed.get("data") or {}).get("image_token")) if isinstance(parsed, dict) else None
+    if not token:
+        raise HTTPException(status_code=502, detail="Tripo3D upload did not return an image token.")
+    return str(token)
+
+
+def _tripo_download_bytes(url: str) -> bytes:
+    if not url.startswith(("https://", "http://")):
+        raise HTTPException(status_code=502, detail="Invalid GLB download URL from Tripo3D API.")
+    req = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=_get_tripo_timeout()) as resp:
+            return resp.read()
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError):
+        raise HTTPException(status_code=502, detail="Could not download generated GLB model from Tripo3D.")
+
+
+@app.get("/api/ai/status")
+def ai_status():
+    configured = bool(_get_tripo_api_key())
+    return {
+        "success": True,
+        "provider": "tripo3d",
+        "configured": configured,
+        "supports": ["text_to_3d", "image_to_3d"],
+        "fallback": "procedural",
+        "message": (
+            "Tripo3D API key is configured."
+            if configured
+            else "TRIPO_API_KEY is not set; using procedural generation fallback."
+        ),
+    }
+
+
+@app.post("/api/ai/text-to-3d")
+def ai_text_to_3d(request: AITextTo3DRequest):
+    prompt = request.prompt.strip()
+    if not prompt:
+        raise HTTPException(status_code=400, detail="Prompt cannot be empty.")
+
+    result = _tripo_request_json(
+        "POST",
+        "/task",
+        {"type": "text_to_model", "prompt": prompt},
+    )
+    task_id = (result.get("data") or {}).get("task_id")
+    if not task_id:
+        raise HTTPException(status_code=502, detail="Tripo3D did not return a task ID.")
+
+    return {
+        "success": True,
+        "provider": "tripo3d",
+        "source": "ai",
+        "job_id": str(task_id),
+        "status": "queued",
+        "message": "AI Text-to-3D generation job created.",
+    }
+
+
+@app.post("/api/ai/image-to-3d")
+def ai_image_to_3d(request: AIImageTo3DRequest):
+    validation = validate_image(
+        ImageValidationRequest(
+            filename=request.filename,
+            content_type=request.content_type,
+            image_base64=request.image_base64,
+        )
+    )
+    if not validation.get("success"):
+        raise HTTPException(status_code=400, detail=validation.get("message", "Invalid image."))
+
+    _require_tripo_api_key()
+    image_bytes = base64.b64decode(request.image_base64, validate=True)
+    file_ext_map = {
+        "image/png": "png",
+        "image/jpeg": "jpg",
+        "image/webp": "webp",
+    }
+    image_token = _tripo_upload_image(
+        image_bytes,
+        validation["filename"],
+        request.content_type,
+    )
+    result = _tripo_request_json(
+        "POST",
+        "/task",
+        {
+            "type": "image_to_model",
+            "file": {
+                "type": file_ext_map.get(request.content_type, "png"),
+                "file_token": image_token,
+            },
+        },
+    )
+    task_id = (result.get("data") or {}).get("task_id")
+    if not task_id:
+        raise HTTPException(status_code=502, detail="Tripo3D did not return a task ID.")
+
+    return {
+        "success": True,
+        "provider": "tripo3d",
+        "source": "ai",
+        "job_id": str(task_id),
+        "status": "queued",
+        "message": "AI Image-to-3D generation job created.",
+    }
+
+
+@app.get("/api/ai/jobs/{job_id}")
+def ai_job_status(job_id: str):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", job_id):
+        raise HTTPException(status_code=400, detail="Invalid job ID.")
+
+    result = _tripo_request_json("GET", f"/task/{job_id}")
+    task_data = result.get("data") or {}
+    status = _normalize_tripo_status(task_data.get("status"))
+    model_url = _extract_tripo_model_url(task_data) if status == "success" else None
+    progress = task_data.get("progress")
+    error_message = None
+    if status == "failed":
+        error_message = task_data.get("message") or "AI 3D generation job failed."
+
+    return {
+        "success": True,
+        "provider": "tripo3d",
+        "source": "ai",
+        "job_id": job_id,
+        "status": status,
+        "progress": progress if isinstance(progress, (int, float)) else None,
+        "glb_available": bool(model_url),
+        "glb_url": f"/api/ai/jobs/{job_id}/glb" if model_url else None,
+        "error": error_message,
+    }
+
+
+@app.get("/api/ai/jobs/{job_id}/glb")
+def ai_job_glb(job_id: str):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", job_id):
+        raise HTTPException(status_code=400, detail="Invalid job ID.")
+
+    result = _tripo_request_json("GET", f"/task/{job_id}")
+    task_data = result.get("data") or {}
+    status = _normalize_tripo_status(task_data.get("status"))
+    if status != "success":
+        raise HTTPException(status_code=409, detail=f"Model is not ready yet (status: {status}).")
+
+    model_url = _extract_tripo_model_url(task_data)
+    if not model_url:
+        raise HTTPException(status_code=502, detail="Tripo3D did not provide a GLB model URL.")
+
+    glb_bytes = _tripo_download_bytes(model_url)
+    return Response(
+        content=glb_bytes,
+        media_type="model/gltf-binary",
+        headers={"Content-Disposition": f'inline; filename="polygen-ai-{job_id}.glb"'},
+    )
