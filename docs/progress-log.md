@@ -543,3 +543,18 @@ print("SUCCESS: Report updated.")
 - Browser console: No errors observed.
 
 **Note:** Runtime tests confirm the existing procedural generation and editing workflows. Real AI-powered Text-to-3D and full Image-to-3D reconstruction remain future enhancements.
+
+
+## Image Prototype Persistence and Recent Projects (12 December 2026)
+
+- Image prototype texture data is stored in `creation_data` using `imageTexture`.
+- Oversized image data URLs are compressed or resized before storage.
+- Recent Projects thumbnails support saved image textures.
+- Reopening a saved image prototype restores its texture.
+- Saved image prototypes support GLB export with texture loading.
+- Guest localStorage save includes storage error handling.
+- Normal procedural project save and restoration remain supported.
+- Automated frontend build, lint, and image-persistence E2E tests reported as passed.
+- Authenticated cloud persistence requires separate manual verification.
+
+**Note:** Image-based generation currently maps an uploaded image onto a basic 3D sphere. It is a prototype, not complete AI-powered Image-to-3D reconstruction.

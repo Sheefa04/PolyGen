@@ -48,6 +48,7 @@ type SceneObject = {
     y: number;
     z: number;
   };
+  imageTexture?: string;
 };
 type HistoryMeshSnapshot = {
   id: string;
@@ -66,8 +67,7 @@ type SceneHistorySnapshot = {
   meshes: HistoryMeshSnapshot[];
 };
 
-type ActiveView = 'studio' | 'creations' | 'profile';
-
+type ActiveView = 'studio' | 'creations' | 'profile' | 'recent';
 type AuthUser = {
   id: number;
   email: string;
@@ -110,8 +110,8 @@ function normalizePrompt(value: string): string {
   return value
     .toLocaleLowerCase()
     .normalize('NFC')
-    .replace(/[.,!?;:()[\]{}"'،؛؟]/g, ' ')
-    .replace(/[–—-]/g, ' ')
+    .replace(/[.,!?;:()[\]{}"'Ã˜Å’Ã˜â€ºÃ˜Å¸]/g, ' ')
+    .replace(/[Ã¢â‚¬â€œÃ¢â‚¬â€-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -134,50 +134,50 @@ function promptHasAnyText(normalizedText: string, terms: string[]): boolean {
 // Multi-word colours are listed before single-word blue/green so phrases like
 // "sky blue" and "light green" match before "blue" and "green".
 const COLOR_MODIFIER_RULES: ReadonlyArray<readonly [string, string[]]> = [
-  ['#87CEEB', ['sky blue', 'skyblue', 'aasmani neela', 'asmani neela', 'आसमानी नीला']],
-  ['#90EE90', ['light green', 'lightgreen', 'halka hara', 'हल्का हरा']],
-  ['#FF0000', ['red', 'laal', 'लाल']],
-  ['#0000FF', ['blue', 'neela', 'nila', 'नीला', 'नीली']],
-  ['#008000', ['green', 'hara', 'हरा', 'हरी']],
-  ['#FFFF00', ['yellow', 'peela', 'पीला', 'पीली']],
-  ['#FFA500', ['orange', 'narangi', 'नारंगी']],
-  ['#800080', ['purple', 'baingani', 'jamuni', 'बैंगनी', 'जामुनी']],
-  ['#000000', ['black', 'kala', 'काला', 'काली']],
-  ['#FFFFFF', ['white', 'safed', 'सफेद']],
-  ['#FFC0CB', ['pink', 'gulabi', 'गुलाबी']],
-  ['#A52A2A', ['brown', 'bhoora', 'bhura', 'bhoori', 'bhuri', 'भूरा', 'भूरी']],
-  ['#808080', ['grey', 'gray', 'slaty', 'ग्रे']],
-  ['#00FFFF', ['cyan', 'aqua', 'turquoise', 'फिरोजी', 'फिरोज़ी']],
-  ['#FF00FF', ['magenta', 'fuchsia', 'मैजेंटा']],
+  ['#87CEEB', ['sky blue', 'skyblue', 'aasmani neela', 'asmani neela', 'Ã Â¤â€ Ã Â¤Â¸Ã Â¤Â®Ã Â¤Â¾Ã Â¤Â¨Ã Â¥â‚¬ Ã Â¤Â¨Ã Â¥â‚¬Ã Â¤Â²Ã Â¤Â¾']],
+  ['#90EE90', ['light green', 'lightgreen', 'halka hara', 'Ã Â¤Â¹Ã Â¤Â²Ã Â¥ÂÃ Â¤â€¢Ã Â¤Â¾ Ã Â¤Â¹Ã Â¤Â°Ã Â¤Â¾']],
+  ['#FF0000', ['red', 'laal', 'Ã Â¤Â²Ã Â¤Â¾Ã Â¤Â²']],
+  ['#0000FF', ['blue', 'neela', 'nila', 'Ã Â¤Â¨Ã Â¥â‚¬Ã Â¤Â²Ã Â¤Â¾', 'Ã Â¤Â¨Ã Â¥â‚¬Ã Â¤Â²Ã Â¥â‚¬']],
+  ['#008000', ['green', 'hara', 'Ã Â¤Â¹Ã Â¤Â°Ã Â¤Â¾', 'Ã Â¤Â¹Ã Â¤Â°Ã Â¥â‚¬']],
+  ['#FFFF00', ['yellow', 'peela', 'Ã Â¤ÂªÃ Â¥â‚¬Ã Â¤Â²Ã Â¤Â¾', 'Ã Â¤ÂªÃ Â¥â‚¬Ã Â¤Â²Ã Â¥â‚¬']],
+  ['#FFA500', ['orange', 'narangi', 'Ã Â¤Â¨Ã Â¤Â¾Ã Â¤Â°Ã Â¤â€šÃ Â¤â€”Ã Â¥â‚¬']],
+  ['#800080', ['purple', 'baingani', 'jamuni', 'Ã Â¤Â¬Ã Â¥Ë†Ã Â¤â€šÃ Â¤â€”Ã Â¤Â¨Ã Â¥â‚¬', 'Ã Â¤Å“Ã Â¤Â¾Ã Â¤Â®Ã Â¥ÂÃ Â¤Â¨Ã Â¥â‚¬']],
+  ['#000000', ['black', 'kala', 'Ã Â¤â€¢Ã Â¤Â¾Ã Â¤Â²Ã Â¤Â¾', 'Ã Â¤â€¢Ã Â¤Â¾Ã Â¤Â²Ã Â¥â‚¬']],
+  ['#FFFFFF', ['white', 'safed', 'Ã Â¤Â¸Ã Â¤Â«Ã Â¥â€¡Ã Â¤Â¦']],
+  ['#FFC0CB', ['pink', 'gulabi', 'Ã Â¤â€”Ã Â¥ÂÃ Â¤Â²Ã Â¤Â¾Ã Â¤Â¬Ã Â¥â‚¬']],
+  ['#A52A2A', ['brown', 'bhoora', 'bhura', 'bhoori', 'bhuri', 'Ã Â¤Â­Ã Â¥â€šÃ Â¤Â°Ã Â¤Â¾', 'Ã Â¤Â­Ã Â¥â€šÃ Â¤Â°Ã Â¥â‚¬']],
+  ['#808080', ['grey', 'gray', 'slaty', 'Ã Â¤â€”Ã Â¥ÂÃ Â¤Â°Ã Â¥â€¡']],
+  ['#00FFFF', ['cyan', 'aqua', 'turquoise', 'Ã Â¤Â«Ã Â¤Â¿Ã Â¤Â°Ã Â¥â€¹Ã Â¤Å“Ã Â¥â‚¬', 'Ã Â¤Â«Ã Â¤Â¿Ã Â¤Â°Ã Â¥â€¹Ã Â¤Å“Ã Â¤Â¼Ã Â¥â‚¬']],
+  ['#FF00FF', ['magenta', 'fuchsia', 'Ã Â¤Â®Ã Â¥Ë†Ã Â¤Å“Ã Â¥â€¡Ã Â¤â€šÃ Â¤Å¸Ã Â¤Â¾']],
 ];
 
 const DIMENSION_SHRINK_TERMS = [
   'small', 'smaller', 'tiny', 'little', 'shrink',
   'chhota', 'chhoti', 'chhote',
-  'छोटा', 'छोटी', 'छोटे', 'नन्हा', 'नन्ही',
+  'Ã Â¤â€ºÃ Â¥â€¹Ã Â¤Å¸Ã Â¤Â¾', 'Ã Â¤â€ºÃ Â¥â€¹Ã Â¤Å¸Ã Â¥â‚¬', 'Ã Â¤â€ºÃ Â¥â€¹Ã Â¤Å¸Ã Â¥â€¡', 'Ã Â¤Â¨Ã Â¤Â¨Ã Â¥ÂÃ Â¤Â¹Ã Â¤Â¾', 'Ã Â¤Â¨Ã Â¤Â¨Ã Â¥ÂÃ Â¤Â¹Ã Â¥â‚¬',
 ];
 
 const DIMENSION_ENLARGE_TERMS = [
   'large', 'larger', 'big', 'bigger', 'huge', 'increase',
   'bada', 'badi', 'bade',
-  'बड़ा', 'बड़ी', 'बड़े', 'विशाल',
+  'Ã Â¤Â¬Ã Â¤Â¡Ã Â¤Â¼Ã Â¤Â¾', 'Ã Â¤Â¬Ã Â¤Â¡Ã Â¤Â¼Ã Â¥â‚¬', 'Ã Â¤Â¬Ã Â¤Â¡Ã Â¤Â¼Ã Â¥â€¡', 'Ã Â¤ÂµÃ Â¤Â¿Ã Â¤Â¶Ã Â¤Â¾Ã Â¤Â²',
 ];
 
 const DIMENSION_TALL_TERMS = [
   'tall', 'taller', 'long', 'longer',
-  'lamba', 'lambi', 'ऊँचा', 'ऊंचा',
-  'लंबा', 'लम्बा', 'लंबी', 'लम्बी',
+  'lamba', 'lambi', 'Ã Â¤Å Ã Â¤ÂÃ Â¤Å¡Ã Â¤Â¾', 'Ã Â¤Å Ã Â¤â€šÃ Â¤Å¡Ã Â¤Â¾',
+  'Ã Â¤Â²Ã Â¤â€šÃ Â¤Â¬Ã Â¤Â¾', 'Ã Â¤Â²Ã Â¤Â®Ã Â¥ÂÃ Â¤Â¬Ã Â¤Â¾', 'Ã Â¤Â²Ã Â¤â€šÃ Â¤Â¬Ã Â¥â‚¬', 'Ã Â¤Â²Ã Â¤Â®Ã Â¥ÂÃ Â¤Â¬Ã Â¥â‚¬',
 ];
 
 const DIMENSION_SHORT_TERMS = [
-  'short', 'shorter', 'नाटा',
+  'short', 'shorter', 'Ã Â¤Â¨Ã Â¤Â¾Ã Â¤Å¸Ã Â¤Â¾',
 ];
 
 const DIMENSION_WIDE_TERMS = [
   'wide', 'wider', 'widen',
   'broad', 'broader',
   'chauda', 'chaudi',
-  'चौड़ा', 'चौड़ी', 'चौड़ी',
+  'Ã Â¤Å¡Ã Â¥Å’Ã Â¤Â¡Ã Â¤Â¼Ã Â¤Â¾', 'Ã Â¤Å¡Ã Â¥Å’Ã Â¥Å“Ã Â¥â‚¬', 'Ã Â¤Å¡Ã Â¥Å’Ã Â¤Â¡Ã Â¤Â¼Ã Â¥â‚¬',
 ];
 
 const DIMENSION_NARROW_TERMS = [
@@ -186,12 +186,12 @@ const DIMENSION_NARROW_TERMS = [
 
 const DIMENSION_THICK_TERMS = [
   'thick', 'thicker', 'thicken',
-  'mota', 'moti', 'मोटा', 'मोटी',
+  'mota', 'moti', 'Ã Â¤Â®Ã Â¥â€¹Ã Â¤Å¸Ã Â¤Â¾', 'Ã Â¤Â®Ã Â¥â€¹Ã Â¤Å¸Ã Â¥â‚¬',
 ];
 
 const DIMENSION_THIN_TERMS = [
   'thin', 'thinner',
-  'patla', 'patli', 'पतला', 'पतली',
+  'patla', 'patli', 'Ã Â¤ÂªÃ Â¤Â¤Ã Â¤Â²Ã Â¤Â¾', 'Ã Â¤ÂªÃ Â¤Â¤Ã Â¤Â²Ã Â¥â‚¬',
 ];
 
 const ALL_DIMENSION_MODIFIER_TERMS = [
@@ -310,12 +310,73 @@ function disposeMeshResources(mesh: THREE.Mesh) {
   });
 }
 
+// Extract the first image texture saved inside creation_data, if any.
+function getPrimaryCreationTexture(creationData?: string): string | undefined {
+  if (!creationData) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(creationData);
+    if (!Array.isArray(parsed)) return undefined;
+    for (const item of parsed) {
+      if (
+        item &&
+        typeof item === 'object' &&
+        'imageTexture' in item &&
+        typeof (item as { imageTexture?: unknown }).imageTexture === 'string' &&
+        (item as { imageTexture: string }).imageTexture.length > 0
+      ) {
+        return (item as { imageTexture: string }).imageTexture;
+      }
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+// Downscale/compress oversized image data URLs so saved scenes fit safely in storage.
+function createStorableTextureDataUrl(
+  dataUrl: string,
+  maxDimension = 1024,
+  maxLength = 350_000
+): Promise<string> {
+  if (dataUrl.length <= maxLength) {
+    return Promise.resolve(dataUrl);
+  }
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => {
+      const scale = Math.min(
+        1,
+        maxDimension / Math.max(image.width, image.height, 1)
+      );
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const compressed = canvas.toDataURL('image/webp', 0.85);
+      resolve(
+        compressed.startsWith('data:image/') && compressed.length < dataUrl.length
+          ? compressed
+          : canvas.toDataURL('image/jpeg', 0.85)
+      );
+    };
+    image.onerror = () => resolve(dataUrl);
+    image.src = dataUrl;
+  });
+}
+
 function CreationThumbnail({ creation }: { creation: SavedCreation }) {
   const previewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const container = previewRef.current;
     if (!container) return;
+    let disposed = false;
 
     const width = Math.max(container.clientWidth, 1);
     const height = Math.max(container.clientHeight, 1);
@@ -359,11 +420,34 @@ function CreationThumbnail({ creation }: { creation: SavedCreation }) {
         break;
     }
 
+    const imageTexture = getPrimaryCreationTexture(creation.creation_data);
     const material = new THREE.MeshStandardMaterial({
-      color: creation.color,
-      roughness: 0.42,
-      metalness: 0.1,
+      color: imageTexture ? '#FFFFFF' : creation.color,
+      roughness: imageTexture ? 0.62 : 0.42,
+      metalness: imageTexture ? 0.02 : 0.1,
     });
+
+    if (imageTexture) {
+      new THREE.TextureLoader().load(
+        imageTexture,
+        (texture) => {
+          if (disposed) {
+            texture.dispose();
+            return;
+          }
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.anisotropy = 8;
+          material.map = texture;
+          material.color.set('#FFFFFF');
+          material.needsUpdate = true;
+          renderer.render(scene, camera);
+        },
+        undefined,
+        (error) => {
+          console.warn('Unable to render thumbnail image texture:', error);
+        }
+      );
+    }
 
     const mesh = new THREE.Mesh(geometry, material);
     const base = baseDimensionsForShape(creation.shape);
@@ -402,7 +486,12 @@ function CreationThumbnail({ creation }: { creation: SavedCreation }) {
     renderer.render(scene, camera);
 
     return () => {
+      disposed = true;
       resizeObserver.disconnect();
+      if (material.map) {
+        material.map.dispose();
+        material.map = null;
+      }
       geometry.dispose();
       material.dispose();
       renderer.dispose();
@@ -410,7 +499,7 @@ function CreationThumbnail({ creation }: { creation: SavedCreation }) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, [creation.shape, creation.color, creation.dimensions.width, creation.dimensions.height, creation.dimensions.depth]);
+  }, [creation.shape, creation.color, creation.dimensions.width, creation.dimensions.height, creation.dimensions.depth, creation.creation_data]);
 
   return (
     <div
@@ -1082,7 +1171,7 @@ if (selectedMesh) {
 
   // Update the selected entry in sceneObjects directly from event handlers.
   const updateSelectedSceneObject = (
-    patch: Partial<Pick<SceneObject, 'name' | 'shape' | 'color' | 'dimensions'>>,
+  patch: Partial<Pick<SceneObject, 'name' | 'shape' | 'color' | 'dimensions' | 'imageTexture'>>,
     targetId: string | null = selectedObjectIdRef.current
   ) => {
     if (!targetId) return;
@@ -1366,7 +1455,7 @@ if (selectedMesh) {
 
       setImagePreview(dataUrl);
       setImageName(file.name);
-      setImageStatus(`Image verified by backend · ${(result.size_bytes / 1024).toFixed(1)} KB`);
+      setImageStatus(`Image verified by backend Ã‚Â· ${(result.size_bytes / 1024).toFixed(1)} KB`);
     } catch (error) {
       console.error('Image upload error:', error);
       setImageStatus(error instanceof Error ? error.message : 'Image upload failed.');
@@ -1448,15 +1537,18 @@ if (selectedMesh) {
           setColor('#FFFFFF');
           setObjectName('Image-based 3D prototype');
         }
-        updateSelectedSceneObject(
-          {
-            name: 'Image-based 3D prototype',
-            shape: 'sphere',
-            color: '#FFFFFF',
-            dimensions: newDimensions,
-          },
-          targetObjectId
-        );
+        createStorableTextureDataUrl(imagePreview).then((storableTexture) => {
+          updateSelectedSceneObject(
+            {
+              name: 'Image-based 3D prototype',
+              shape: 'sphere',
+              color: '#FFFFFF',
+              dimensions: newDimensions,
+              imageTexture: storableTexture,
+            },
+            targetObjectId
+          );
+        });
         setSelectedCreationId(null);
         setPrompt(`Image prototype: ${imageName}`);
 
@@ -1493,13 +1585,13 @@ if (selectedMesh) {
     const promptWords = new Set(normalizedText.split(' '));
 
     // A modifier-only prompt should update the currently displayed object.
-    // Examples: "Narrow", "Patla", "पतला", "Tall", "Chhota".
+    // Examples: "Narrow", "Patla", "Ã Â¤ÂªÃ Â¤Â¤Ã Â¤Â²Ã Â¤Â¾", "Tall", "Chhota".
     const containsShapeWord = promptHasAny(promptWords, [
-      'sphere', 'ball', 'football', 'basketball', 'globe', 'gola', 'gend', 'गोला', 'गोल', 'गेंद',
-      'cylinder', 'pipe', 'tube', 'belan', 'बेलन',
-      'cone', 'funnel', 'shanku', 'शंकु',
-      'torus', 'ring', 'donut', 'chhalla', 'छल्ला',
-      'cube', 'box', 'cuboid', 'block', 'ghan', 'dabba', 'डिब्बा', 'डब्बा', 'घन', 'घनाकार',
+      'sphere', 'ball', 'football', 'basketball', 'globe', 'gola', 'gend', 'Ã Â¤â€”Ã Â¥â€¹Ã Â¤Â²Ã Â¤Â¾', 'Ã Â¤â€”Ã Â¥â€¹Ã Â¤Â²', 'Ã Â¤â€”Ã Â¥â€¡Ã Â¤â€šÃ Â¤Â¦',
+      'cylinder', 'pipe', 'tube', 'belan', 'Ã Â¤Â¬Ã Â¥â€¡Ã Â¤Â²Ã Â¤Â¨',
+      'cone', 'funnel', 'shanku', 'Ã Â¤Â¶Ã Â¤â€šÃ Â¤â€¢Ã Â¥Â',
+      'torus', 'ring', 'donut', 'chhalla', 'Ã Â¤â€ºÃ Â¤Â²Ã Â¥ÂÃ Â¤Â²Ã Â¤Â¾',
+      'cube', 'box', 'cuboid', 'block', 'ghan', 'dabba', 'Ã Â¤Â¡Ã Â¤Â¿Ã Â¤Â¬Ã Â¥ÂÃ Â¤Â¬Ã Â¤Â¾', 'Ã Â¤Â¡Ã Â¤Â¬Ã Â¥ÂÃ Â¤Â¬Ã Â¤Â¾', 'Ã Â¤ËœÃ Â¤Â¨', 'Ã Â¤ËœÃ Â¤Â¨Ã Â¤Â¾Ã Â¤â€¢Ã Â¤Â¾Ã Â¤Â°',
     ]);
 
     const containsDimensionWord = promptHasAny(
@@ -1511,7 +1603,7 @@ if (selectedMesh) {
       promptHasAnyText(normalizedText, aliases)
     );
 
-    const hasMultiObjectSeparator = /(?:^|\s)(?:and|aur)(?:\s|$)|और|,|;|&/i.test(prompt);
+    const hasMultiObjectSeparator = /(?:^|\s)(?:and|aur)(?:\s|$)|Ã Â¤â€Ã Â¤Â°|,|;|&/i.test(prompt);
     const hasNewShapePhrase = promptHasAnyText(normalizedText, [
       'make it a',
       'make it an',
@@ -1742,7 +1834,11 @@ if (selectedMesh) {
   };
 
   // Export one mesh or the complete scene as a binary GLB file.
-  const downloadGLB = (meshes: THREE.Mesh | THREE.Mesh[], fileName: string) => {
+  const downloadGLB = (
+    meshes: THREE.Mesh | THREE.Mesh[],
+    fileName: string,
+    disposeTextureMaps = false
+  ) => {
     const meshList = Array.isArray(meshes) ? meshes : [meshes];
     if (meshList.length === 0) {
       setMessage('There are no objects to export.');
@@ -1768,8 +1864,26 @@ if (selectedMesh) {
       exportMeshes.forEach((mesh) => {
         mesh.geometry.dispose();
         if (Array.isArray(mesh.material)) {
-          mesh.material.forEach((material) => material.dispose());
+          mesh.material.forEach((material) => {
+            if (
+              disposeTextureMaps &&
+              material instanceof THREE.MeshStandardMaterial &&
+              material.map
+            ) {
+              material.map.dispose();
+              material.map = null;
+            }
+            material.dispose();
+          });
         } else {
+          if (
+            disposeTextureMaps &&
+            mesh.material instanceof THREE.MeshStandardMaterial &&
+            mesh.material.map
+          ) {
+            mesh.material.map.dispose();
+            mesh.material.map = null;
+          }
           mesh.material.dispose();
         }
       });
@@ -1817,7 +1931,7 @@ if (selectedMesh) {
   };
 
   // Export every object in a saved scene (or one legacy saved object).
-  const exportSavedCreation = (creation: SavedCreation) => {
+  const exportSavedCreation = async (creation: SavedCreation) => {
     let objects: SceneObject[] = [];
 
     try {
@@ -1842,30 +1956,51 @@ if (selectedMesh) {
       }];
     }
 
-    const exportMeshes = objects.map((item) => {
-      const mesh = new THREE.Mesh(
-        createGeometry(item.shape),
-        new THREE.MeshStandardMaterial({
-          color: item.color,
-          roughness: 0.45,
-          metalness: 0.12,
-        })
-      );
-      const base = baseDimensionsForShape(item.shape);
-      mesh.scale.set(
-        Math.max(Number(item.dimensions.width) / Number(base.width), 0.01),
-        Math.max(Number(item.dimensions.height) / Number(base.height), 0.01),
-        Math.max(Number(item.dimensions.depth) / Number(base.depth), 0.01)
-      );
-      mesh.position.set(
-        Number(item.position?.x) || 0,
-        Number(item.position?.y) || 0,
-        Number(item.position?.z) || 0
-      );
-      return mesh;
-    });
+    const loadExportTexture = (url: string): Promise<THREE.Texture | null> =>
+      new Promise((resolve) => {
+        new THREE.TextureLoader().load(
+          url,
+          (texture) => {
+            texture.colorSpace = THREE.SRGBColorSpace;
+            texture.anisotropy = 8;
+            resolve(texture);
+          },
+          undefined,
+          () => resolve(null)
+        );
+      });
 
-    downloadGLB(exportMeshes, creation.name);
+    const exportMeshes = await Promise.all(
+      objects.map(async (item) => {
+        const texture =
+          typeof item.imageTexture === 'string' && item.imageTexture.length > 0
+            ? await loadExportTexture(item.imageTexture)
+            : null;
+        const mesh = new THREE.Mesh(
+          createGeometry(item.shape),
+          new THREE.MeshStandardMaterial({
+            color: texture ? '#FFFFFF' : item.color,
+            map: texture,
+            roughness: texture ? 0.62 : 0.45,
+            metalness: texture ? 0.02 : 0.12,
+          })
+        );
+        const base = baseDimensionsForShape(item.shape);
+        mesh.scale.set(
+          Math.max(Number(item.dimensions.width) / Number(base.width), 0.01),
+          Math.max(Number(item.dimensions.height) / Number(base.height), 0.01),
+          Math.max(Number(item.dimensions.depth) / Number(base.depth), 0.01)
+        );
+        mesh.position.set(
+          Number(item.position?.x) || 0,
+          Number(item.position?.y) || 0,
+          Number(item.position?.z) || 0
+        );
+        return mesh;
+      })
+    );
+
+    downloadGLB(exportMeshes, creation.name, true);
     exportMeshes.forEach((mesh) => {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();
@@ -1973,12 +2108,17 @@ if (selectedMesh) {
         prompt,
         creation_data: sceneData,
       };
-
-      setSavedCreations((previous) =>
-        previous.map((item) =>
-          item.id === selectedCreationId ? updatedCreation : item
-        )
+      const nextCreations = savedCreations.map((item) =>
+        item.id === selectedCreationId ? updatedCreation : item
       );
+      try {
+        localStorage.setItem('polygen-creations', JSON.stringify(nextCreations));
+      } catch {
+        setMessage('Browser storage is full. Sign in for cloud storage or delete older creations.');
+        return;
+      }
+
+      setSavedCreations(nextCreations);
       setMessage('Saved locally. Sign in to sync your creations to the cloud!');
     } else {
       let creationId = Date.now();
@@ -1995,8 +2135,15 @@ if (selectedMesh) {
         prompt,
         creation_data: sceneData,
       };
+      const nextCreations = [...savedCreations, newCreation];
+      try {
+        localStorage.setItem('polygen-creations', JSON.stringify(nextCreations));
+      } catch {
+        setMessage('Browser storage is full. Sign in for cloud storage or delete older creations.');
+        return;
+      }
 
-      setSavedCreations((previous) => [...previous, newCreation]);
+      setSavedCreations(nextCreations);
       setSelectedCreationId(creationId);
       setMessage('Saved locally. Sign in to sync your creations to the cloud!');
     }
@@ -2030,6 +2177,10 @@ const openCreation = (creation: SavedCreation) => {
           Number.isFinite(Number(item.dimensions.depth))
         ).map((item) => ({
           ...item,
+          imageTexture:
+            typeof item.imageTexture === 'string' && item.imageTexture.length > 0
+              ? item.imageTexture
+              : undefined,
           dimensions: {
             width: String(item.dimensions.width),
             height: String(item.dimensions.height),
@@ -2070,15 +2221,35 @@ const openCreation = (creation: SavedCreation) => {
   // Recreate every saved object.
   restoredObjects.forEach((item) => {
     const material = new THREE.MeshStandardMaterial({
-      color: item.color,
-      roughness: 0.45,
-      metalness: 0.12,
+      color: item.imageTexture ? '#FFFFFF' : item.color,
+      roughness: item.imageTexture ? 0.62 : 0.45,
+      metalness: item.imageTexture ? 0.02 : 0.12,
     });
-
     const mesh = new THREE.Mesh(
       createGeometry(item.shape),
       material
     );
+
+    if (item.imageTexture) {
+      new THREE.TextureLoader().load(
+        item.imageTexture,
+        (texture) => {
+          if (sceneMeshesRef.current.get(item.id) !== mesh) {
+            texture.dispose();
+            return;
+          }
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.anisotropy = 8;
+          material.map = texture;
+          material.color.set('#FFFFFF');
+          material.needsUpdate = true;
+        },
+        undefined,
+        (error) => {
+          console.error('Unable to restore image texture:', error);
+        }
+      );
+    }
 
     const base = getDimensions(item.shape);
 
@@ -2213,9 +2384,7 @@ const openCreation = (creation: SavedCreation) => {
           <button
             type="button"
             className="nav-item"
-            onClick={() =>
-              setMessage('Recent projects will be available soon.')
-            }
+            onClick={() => setActiveView('recent')}
           >
             <Clock3 size={18} strokeWidth={1.8} />
             Recent projects
@@ -2250,7 +2419,7 @@ const openCreation = (creation: SavedCreation) => {
               {user ? user.email : 'PolyGen Guest'}
             </strong>
             <small style={{ color: user ? '#587363' : '#68716B' }}>
-              {user ? 'Verified User · v0.1' : 'Personal studio · v0.1'}
+              {user ? 'Verified User Ã‚Â· v0.1' : 'Personal studio Ã‚Â· v0.1'}
             </small>
           </div>
           {user ? (
@@ -2458,7 +2627,7 @@ const openCreation = (creation: SavedCreation) => {
               </div>
 
               <div className="canvas-footer">
-                <span>Drag to rotate · Scroll to zoom</span>
+                <span>Drag to rotate Ã‚Â· Scroll to zoom</span>
                 <span>{sceneObjects.length} object(s) in scene</span>
               </div>
             </div>
@@ -2470,14 +2639,14 @@ const openCreation = (creation: SavedCreation) => {
                   <p className="eyebrow">IDEA TO OBJECT</p>
                   <h2>What are you imagining?</h2>
                 </div>
-                <span className="idea-number">01 — 03</span>
+                <span className="idea-number">01 Ã¢â‚¬â€ 03</span>
               </div>
 
               <form onSubmit={handleSubmit}>
                 <textarea
                   value={prompt}
                   onChange={(event) => setPrompt(event.target.value)}
-                  placeholder="Try: Create a red sphere / laal gola / नीला घन / green cylinder..."
+                  placeholder="Try: Create a red sphere / laal gola / Ã Â¤Â¨Ã Â¥â‚¬Ã Â¤Â²Ã Â¤Â¾ Ã Â¤ËœÃ Â¤Â¨ / green cylinder..."
                 />
 
                 <div className="idea-submit-row">
@@ -2691,7 +2860,7 @@ const openCreation = (creation: SavedCreation) => {
                     }}
                   />
                   <small style={{ display: 'block', marginTop: '4px', color: '#68716B', fontSize: '9px' }}>
-                    Mesh · Basic geometry
+                    Mesh Ã‚Â· Basic geometry
                   </small>
                 </div>
               </div>
@@ -2929,7 +3098,7 @@ const openCreation = (creation: SavedCreation) => {
                       {creation.name}
                     </h3>
                     <p style={{ color: '#68716B', fontSize: '13px', margin: '0 0 6px' }}>
-                      {creation.shape.toUpperCase()} · {creation.color}
+                      {creation.shape.toUpperCase()} Ã‚Â· {creation.color}
                     </p>
                     {creation.created_at && (
                       <p style={{ color: '#8F9992', fontSize: '11px', margin: '0 0 12px' }}>
@@ -2986,6 +3155,91 @@ const openCreation = (creation: SavedCreation) => {
           </section>
         )}
 
+        {/* Recent Projects view */}
+        {activeView === 'recent' && (
+          <section style={{ padding: '30px 0' }}>
+            <div style={{ marginBottom: '25px' }}>
+              <p className="eyebrow">WORKSPACE / RECENT ACTIVITY</p>
+              <h2 style={{ fontSize: '28px', margin: '8px 0' }}>Recent Projects</h2>
+              <p style={{ color: '#68716B' }}>
+                Your five most recently saved 3D projects.
+              </p>
+            </div>
+
+            {savedCreations.length === 0 ? (
+              <div style={{
+                background: '#FFFFFF',
+                border: '1px solid #E2E6E1',
+                borderRadius: '14px',
+                padding: '45px 20px',
+                textAlign: 'center'
+              }}>
+                <Box size={35} color="#8EAA9B" />
+                <h3>No recent projects</h3>
+                <p style={{ color: '#68716B' }}>
+                  Your saved projects will appear here.
+                </p>
+                <button
+                  type="button"
+                  className="create-button"
+                  onClick={() => setActiveView('studio')}
+                >
+                  Go to Studio
+                  <ArrowUpRight size={16} />
+                </button>
+              </div>
+            ) : (
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))',
+                gap: '18px'
+              }}>
+                {(user
+                  ? savedCreations.slice(0, 5)
+                  : [...savedCreations].reverse().slice(0, 5)
+                ).map((creation) => (
+                  <div
+                    key={creation.id}
+                    style={{
+                      background: '#FFFFFF',
+                      border: '1px solid #E2E6E1',
+                      borderRadius: '14px',
+                      padding: '20px'
+                    }}
+                  >
+                    <CreationThumbnail creation={creation} />
+                    <h3 style={{ margin: '12px 0 6px' }}>
+                      {creation.name}
+                    </h3>
+                    <p style={{
+                      color: '#68716B',
+                      fontSize: '13px',
+                      margin: '0 0 14px'
+                    }}>
+                      {creation.shape.toUpperCase()} · {creation.color}
+                    </p>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        type="button"
+                        className="create-button"
+                        onClick={() => openCreation(creation)}
+                      >
+                        Open <ArrowUpRight size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="create-button"
+                        onClick={() => exportSavedCreation(creation)}
+                      >
+                        <Download size={15} /> Export
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
         {/* User Profile View */}
         {activeView === 'profile' && (
           <section style={{ padding: '30px 0' }}>
@@ -3026,7 +3280,7 @@ const openCreation = (creation: SavedCreation) => {
                   <div>
                     <h3 style={{ margin: 0, fontSize: '18px' }}>{user.email}</h3>
                     <span style={{ fontSize: '12px', color: '#2E7D32', fontWeight: 600 }}>
-                      ● Active session verified
+                      Ã¢â€”Â Active session verified
                     </span>
                   </div>
                 </div>
@@ -3097,7 +3351,7 @@ const openCreation = (creation: SavedCreation) => {
         )}
 
         <footer className="studio-footer">
-          <span>POLYGEN © 2026</span>
+          <span>POLYGEN Ã‚Â© 2026</span>
           <span>GENERATIVE TEXT-TO-3D ASSET PIPELINE</span>
         </footer>
       </main>
