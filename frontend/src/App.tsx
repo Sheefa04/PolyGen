@@ -310,6 +310,52 @@ function disposeMeshResources(mesh: THREE.Mesh) {
   });
 }
 
+// Safely read and validate guest creations from browser localStorage.
+function loadGuestCreations(): SavedCreation[] {
+  try {
+    const stored = localStorage.getItem('polygen-creations');
+    if (!stored) return [];
+    const parsed: unknown = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is SavedCreation =>
+          Boolean(item) &&
+          typeof item === 'object' &&
+          typeof (item as SavedCreation).id === 'number' &&
+          typeof (item as SavedCreation).name === 'string' &&
+          ['cube', 'sphere', 'cylinder', 'cone', 'torus'].includes(
+            (item as SavedCreation).shape
+          ) &&
+          typeof (item as SavedCreation).color === 'string'
+      )
+      .map((item) => {
+        const fallback = baseDimensionsForShape(item.shape);
+        const dims = item.dimensions;
+        return {
+          ...item,
+          prompt: typeof item.prompt === 'string' ? item.prompt : '',
+          dimensions: {
+            width:
+              dims && Number.isFinite(Number(dims.width))
+                ? String(dims.width)
+                : fallback.width,
+            height:
+              dims && Number.isFinite(Number(dims.height))
+                ? String(dims.height)
+                : fallback.height,
+            depth:
+              dims && Number.isFinite(Number(dims.depth))
+                ? String(dims.depth)
+                : fallback.depth,
+          },
+        };
+      });
+  } catch {
+    return [];
+  }
+}
+
 // Extract the first image texture saved inside creation_data, if any.
 function getPrimaryCreationTexture(creationData?: string): string | undefined {
   if (!creationData) return undefined;
@@ -678,9 +724,22 @@ function App() {
     }
   };
 
+  const handleExpiredSession = () => {
+    localStorage.removeItem('polygen_token');
+    setUser(null);
+    setSelectedCreationId(null);
+    setSavedCreations(loadGuestCreations());
+    setAuthMode('login');
+    setAuthError('Your session expired. Please sign in again.');
+    setAuthModalOpen(true);
+    setMessage('Session expired. Your Studio scene is still open - sign in again to save to the cloud.');
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('polygen_token');
     setUser(null);
+    setSelectedCreationId(null);
+    setSavedCreations(loadGuestCreations());
     if (activeView === 'profile') {
       setActiveView('studio');
     }
@@ -689,14 +748,9 @@ function App() {
 
   // Creations state
   const [selectedCreationId, setSelectedCreationId] = useState<number | null>(null);
-  const [savedCreations, setSavedCreations] = useState<SavedCreation[]>(() => {
-    try {
-      const stored = localStorage.getItem('polygen-creations');
-      return stored ? (JSON.parse(stored) as SavedCreation[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [savedCreations, setSavedCreations] = useState<SavedCreation[]>(() =>
+    loadGuestCreations()
+  );
   const [creationsLoading, setCreationsLoading] = useState(false);
   const [creationsError, setCreationsError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -715,7 +769,11 @@ function App() {
           Authorization: `Bearer ${token}`,
         },
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        handleExpiredSession();
+        return;
+      }
       if (response.ok && data.success && Array.isArray(data.creations)) {
         setSavedCreations(data.creations);
       } else {
@@ -744,9 +802,15 @@ function App() {
         Authorization: `Bearer ${token}`,
       },
     })
-      .then((res) => res.json())
+      .then(async (res) => {
+        if (res.status === 401) {
+          if (!ignore) handleExpiredSession();
+          return null;
+        }
+        return res.json();
+      })
       .then((data) => {
-        if (!ignore) {
+        if (!ignore && data) {
           if (data.success && Array.isArray(data.creations)) {
             setSavedCreations(data.creations);
           } else {
@@ -846,7 +910,6 @@ function App() {
     setCurrentShape(selected.shape);
     setColor(selected.color);
     setDimensions({ ...selected.dimensions });
-    setSelectedCreationId(null);
   };
 
   // Delete one object from the current 3D scene.
@@ -2009,6 +2072,11 @@ if (selectedMesh) {
 
   // Add a new creation or update the creation currently open in Studio.
   const saveCreation = async () => {
+    if (isSaving) return;
+    if (sceneObjects.length === 0) {
+      setMessage('Add at least one object to the scene before saving.');
+      return;
+    }
     const trimmedName = objectName.trim();
     if (!trimmedName) {
       setMessage('Please enter a name before saving your creation.');
@@ -2044,7 +2112,11 @@ if (selectedMesh) {
             }),
           });
 
-          const data = await response.json();
+          const data = await response.json().catch(() => ({}));
+          if (response.status === 401) {
+            handleExpiredSession();
+            return;
+          }
           if (!response.ok || !data.success) {
             setMessage(data.detail || 'Could not update creation on cloud.');
             return;
@@ -2073,7 +2145,11 @@ if (selectedMesh) {
             }),
           });
 
-          const data = await response.json();
+          const data = await response.json().catch(() => ({}));
+          if (response.status === 401) {
+            handleExpiredSession();
+            return;
+          }
           if (!response.ok || !data.success) {
             setMessage(data.detail || 'Could not save creation to cloud.');
             return;
@@ -2307,7 +2383,11 @@ const openCreation = (creation: SavedCreation) => {
           },
         });
 
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          handleExpiredSession();
+          return;
+        }
         if (!response.ok) {
           setMessage(data.detail || 'Could not delete creation from cloud.');
           return;
@@ -2326,9 +2406,14 @@ const openCreation = (creation: SavedCreation) => {
     }
 
     // Guest delete
-    setSavedCreations((previous) =>
-      previous.filter((creation) => creation.id !== id)
-    );
+    const nextCreations = savedCreations.filter((creation) => creation.id !== id);
+    try {
+      localStorage.setItem('polygen-creations', JSON.stringify(nextCreations));
+    } catch {
+      setMessage('Unable to update browser storage.');
+      return;
+    }
+    setSavedCreations(nextCreations);
     if (selectedCreationId === id) {
       setSelectedCreationId(null);
     }

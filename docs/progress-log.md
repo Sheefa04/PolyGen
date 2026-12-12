@@ -1,4 +1,4 @@
-﻿# PolyGen Daily Progress Log
+# PolyGen Daily Progress Log
 
 ## 11 November 2026
 
@@ -558,3 +558,15 @@ print("SUCCESS: Report updated.")
 - Authenticated cloud persistence requires separate manual verification.
 
 **Note:** Image-based generation currently maps an uploaded image onto a basic 3D sphere. It is a prototype, not complete AI-powered Image-to-3D reconstruction.
+
+---
+
+## Cloud & Guest Persistence Reliability Improvements (12 December 2026)
+
+- Added `loadGuestCreations()` in `frontend/src/App.tsx` to safely parse and validate `localStorage` (`polygen-creations`) against malformed or partial entries.
+- Added `handleExpiredSession()` and `401` handling across `loadCreations()`, `saveCreation()`, and `deleteCreation()` so expired JWT tokens clear cleanly, prompt re-login, and preserve the active Studio scene.
+- Updated `handleLogout()` to restore Guest `localStorage` creations and clear `selectedCreationId`, preventing cloud creations from overwriting guest storage.
+- Added double-save (`isSaving`) and empty-scene guards in `saveCreation()`, and preserved `selectedCreationId` when selecting objects in `selectSceneObject()` to prevent accidental duplicate saves.
+- Added `backend/tests/test_persistence_api.py` covering signup, `/api/auth/me`, multi-object + `imageTexture` creation CRUD, and `401` invalid-token handling.
+- Verified frontend build (`tsc -b && vite build`), `oxlint` (0 errors), backend `pytest` API tests, and live Playwright E2E authenticated cloud persistence (signup, save procedural + image prototype, refresh, logout/login, reopen, delete).
+- Manually verified Guest creation deletion persistence in the browser: save a Guest creation, delete it, refresh the page, and confirm the deleted creation does not reappear.
